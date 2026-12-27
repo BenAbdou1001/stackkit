@@ -113,3 +113,7 @@ The presets are proven by creating a real project and running its check.
 
 The skills in `ai/skills/` belong to their authors. [`ai/skills.lock.json`](ai/skills.lock.json) names the source
 repository of each one.
+
+## License
+
+[MIT](LICENSE). It does not cover `ai/skills/`: each skill keeps its author's terms.
