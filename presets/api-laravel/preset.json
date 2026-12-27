@@ -1,0 +1,190 @@
+{
+  "summary": "Laravel 13 REST API with PostgreSQL, Reverb, Pest, Pint and Larastan (port {{apiPort}})",
+  "language": "php",
+  "generator": [
+    "docker",
+    "run",
+    "--rm",
+    "-u",
+    "{user}",
+    "-e",
+    "HOME=/tmp",
+    "-v",
+    "{cwd}:/app",
+    "-w",
+    "/app",
+    "composer:2.11.4",
+    "create-project",
+    "laravel/laravel:13.11.0",
+    "{name}",
+    "--no-interaction",
+    "--no-install",
+    "--no-scripts"
+  ],
+  "remove": [
+    "AGENTS.md",
+    "CLAUDE.md",
+    ".npmrc",
+    "package.json",
+    "vite.config.js",
+    "resources/js",
+    "resources/css",
+    "resources/views/welcome.blade.php",
+    "routes/web.php",
+    "tests/Feature",
+    "tests/Unit",
+    "README.md",
+    "app/Models",
+    "database/factories",
+    "database/migrations/0001_01_01_000000_create_users_table.php",
+    "config/auth.php"
+  ],
+  "dependencies": {
+    "php": "^8.4",
+    "laravel/framework": "13.49.0",
+    "laravel/reverb": "1.15.0",
+    "laravel/tinker": "3.2.0"
+  },
+  "devDependencies": {
+    "fakerphp/faker": "1.24.1",
+    "larastan/larastan": "3.16.0",
+    "laravel/pail": "1.3.0",
+    "laravel/pint": "1.33.0",
+    "mockery/mockery": "1.6.15",
+    "nunomaduro/collision": "8.10.0",
+    "pestphp/pest": "5.5.0",
+    "pestphp/pest-plugin-laravel": "5.0.1"
+  },
+  "scripts": {
+    "dev": "docker compose up",
+    "format": "sh scripts/php.sh vendor/bin/pint",
+    "format:check": "sh scripts/php.sh vendor/bin/pint --test",
+    "lint": "node scripts/check-architecture.mjs",
+    "typecheck": "sh scripts/php.sh vendor/bin/phpstan analyse --no-progress --memory-limit=1G",
+    "test": "sh scripts/php.sh php artisan test",
+    "check:arch": "node scripts/check-architecture.mjs",
+    "new:action": "node scripts/new-action.mjs"
+  },
+  "postInstall": [
+    [
+      "sh",
+      "scripts/php.sh",
+      "composer",
+      "update",
+      "--no-interaction",
+      "--no-progress"
+    ],
+    [
+      "sh",
+      "scripts/php.sh",
+      "vendor/bin/pint"
+    ]
+  ],
+  "skills": [
+    "laravel-specialist",
+    "php-pro",
+    "laravel-patterns",
+    "laravel-security",
+    "laravel-tdd",
+    "laravel-best-practices"
+  ],
+  "guideRules": [
+    [
+      "^app/(Domain/(Auth|Users)|Http/Middleware)/",
+      [
+        "authentication.md",
+        "actions-and-domain.md",
+        "security.md"
+      ]
+    ],
+    [
+      "^app/Domain/[^/]+/Actions/",
+      [
+        "actions-and-domain.md",
+        "errors-and-contract.md",
+        "naming.md",
+        "php.md"
+      ]
+    ],
+    [
+      "^app/Domain/[^/]+/Exceptions/",
+      [
+        "errors-and-contract.md",
+        "php.md"
+      ]
+    ],
+    [
+      "^app/Http/",
+      [
+        "http-api.md",
+        "errors-and-contract.md",
+        "naming.md",
+        "php.md"
+      ]
+    ],
+    [
+      "^database/",
+      [
+        "database.md"
+      ]
+    ],
+    [
+      "^routes/",
+      [
+        "http-api.md",
+        "security.md"
+      ]
+    ],
+    [
+      "^tests/",
+      [
+        "testing.md"
+      ]
+    ],
+    [
+      "^(app|config|bootstrap)/",
+      [
+        "architecture.md",
+        "php.md",
+        "naming.md"
+      ]
+    ]
+  ],
+  "protected": [],
+  "onEdit": [
+    {
+      "match": "\\.php$",
+      "argv": [
+        "sh",
+        "scripts/php.sh",
+        "vendor/bin/pint",
+        "{file}"
+      ]
+    }
+  ],
+  "rules": [
+    "Create business operations with `node scripts/new-action.mjs <Module> <VerbPhrase>`. [actions](guides/backend/actions-and-domain.md)",
+    "FormRequest \u2192 Controller \u2192 Action \u2192 Model \u2192 Resource; controllers stay thin and rules live in Actions. [architecture](guides/backend/architecture.md) \u00b7 [http-api](guides/backend/http-api.md)",
+    "Follow the PHP and naming rules. [php](guides/backend/php.md) \u00b7 [naming](guides/backend/naming.md)"
+  ],
+  "commands": [
+    [
+      "node scripts/new-action.mjs <Module> <VerbPhrase>",
+      "create an Action and its test"
+    ],
+    [
+      "sh scripts/php.sh php artisan <command>",
+      "artisan, with or without PHP installed"
+    ],
+    [
+      "docker compose up",
+      "run the API and PostgreSQL"
+    ]
+  ],
+  "authDependencies": {
+    "firebase/php-jwt": "7.3.1",
+    "laravel/sanctum": "4.5.0"
+  },
+  "url": "http://localhost:{{apiPort}}/api",
+  "port": 8000
+}

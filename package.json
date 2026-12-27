@@ -1,0 +1,19 @@
+{
+  "name": "stackkit",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "stackkit": "bin/stackkit.js"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test 'test/**/*.test.ts'",
+    "start": "node bin/stackkit.js"
+  },
+  "dependencies": {
+    "@clack/prompts": "1.9.0"
+  }
+}

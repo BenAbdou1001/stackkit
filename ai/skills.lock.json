@@ -1,0 +1,158 @@
+{
+  "skills": {
+    "accessibility": {
+      "source": "addyosmani/web-quality-skills"
+    },
+    "api-and-interface-design": {
+      "source": "addyosmani/agent-skills"
+    },
+    "code-review-and-quality": {
+      "source": "addyosmani/agent-skills@702dac3bb2282d8c88c003acb15070e21331cd08"
+    },
+    "codebase-design": {
+      "source": "mattpocock/skills@688f28b1fffc493a91d0d92f4a41ec1a8a853194"
+    },
+    "drizzle-orm-patterns": {
+      "source": "giuseppe-trisciuoglio/developer-kit"
+    },
+    "eas-app-stores": {
+      "source": "expo/skills"
+    },
+    "eas-update": {
+      "source": "expo/skills",
+      "patched": true
+    },
+    "eas-workflows": {
+      "source": "expo/skills",
+      "patched": true
+    },
+    "expo-data-fetching": {
+      "source": "expo/skills"
+    },
+    "expo-design-system": {
+      "source": "expo/skills"
+    },
+    "expo-dev-client": {
+      "source": "expo/skills"
+    },
+    "expo-native-ui": {
+      "source": "expo/skills"
+    },
+    "expo-project-structure": {
+      "source": "expo/skills"
+    },
+    "expo-router": {
+      "source": "expo/skills"
+    },
+    "expo-upgrade": {
+      "source": "expo/skills"
+    },
+    "frontend-design": {
+      "source": "anthropics/skills"
+    },
+    "git-commit": {
+      "source": "github/awesome-copilot@72b50b3a8e3730d0d4f715cb8202740894414f74",
+      "patched": true
+    },
+    "improve-codebase-architecture": {
+      "source": "mattpocock/skills@688f28b1fffc493a91d0d92f4a41ec1a8a853194"
+    },
+    "laravel-best-practices": {
+      "source": "laravel/boost"
+    },
+    "laravel-patterns": {
+      "source": "affaan-m/ecc@88e768f5966094ce7ee163d205ce61c0a566ae31"
+    },
+    "laravel-security": {
+      "source": "affaan-m/ecc@88e768f5966094ce7ee163d205ce61c0a566ae31"
+    },
+    "laravel-specialist": {
+      "source": "jeffallan/claude-skills@2a775921812cc1621a104c29adc2a72d0d243b9d"
+    },
+    "laravel-tdd": {
+      "source": "affaan-m/ecc@88e768f5966094ce7ee163d205ce61c0a566ae31"
+    },
+    "nestjs-best-practices": {
+      "source": "Kadajett/agent-nestjs-skills"
+    },
+    "performance-optimization": {
+      "source": "addyosmani/agent-skills@702dac3bb2282d8c88c003acb15070e21331cd08"
+    },
+    "php-pro": {
+      "source": "jeffallan/claude-skills@2a775921812cc1621a104c29adc2a72d0d243b9d"
+    },
+    "playwright-best-practices": {
+      "source": "currents-dev/playwright-best-practices-skill"
+    },
+    "pnpm": {
+      "source": "antfu/skills"
+    },
+    "react-native-best-practices": {
+      "source": "callstackincubator/agent-skills"
+    },
+    "react-native-testing": {
+      "source": "callstack/react-native-testing-library"
+    },
+    "security-and-hardening": {
+      "source": "addyosmani/agent-skills"
+    },
+    "shadcn": {
+      "source": "shadcn-ui/ui",
+      "patched": true
+    },
+    "supabase-postgres-best-practices": {
+      "source": "supabase/agent-skills"
+    },
+    "systematic-debugging": {
+      "source": "obra/superpowers@522986dabe61efd8bee711a6ffe30df679cf6195"
+    },
+    "tailwind-design-system": {
+      "source": "wshobson/agents"
+    },
+    "tanstack-form": {
+      "source": "tanstack-skills/tanstack-skills"
+    },
+    "tanstack-query-best-practices": {
+      "source": "DeckardGer/tanstack-agent-skills"
+    },
+    "tanstack-router": {
+      "source": "tanstack-skills/tanstack-skills"
+    },
+    "tanstack-start": {
+      "source": "tanstack-skills/tanstack-skills"
+    },
+    "tanstack-table": {
+      "source": "tanstack-skills/tanstack-skills"
+    },
+    "tdd": {
+      "source": "mattpocock/skills@688f28b1fffc493a91d0d92f4a41ec1a8a853194"
+    },
+    "turborepo": {
+      "source": "vercel/turborepo"
+    },
+    "typescript-advanced-types": {
+      "source": "wshobson/agents"
+    },
+    "vercel-composition-patterns": {
+      "source": "vercel-labs/agent-skills"
+    },
+    "vercel-react-best-practices": {
+      "source": "vercel-labs/agent-skills"
+    },
+    "vercel-react-native-skills": {
+      "source": "vercel-labs/agent-skills"
+    },
+    "vite": {
+      "source": "antfu/skills@33347c73b1227a4e15ee653fc4d617ac2e820b86"
+    },
+    "vitest": {
+      "source": "antfu/skills"
+    },
+    "web-design-guidelines": {
+      "source": "vercel-labs/agent-skills"
+    },
+    "zod": {
+      "source": "pproenca/dot-skills"
+    }
+  }
+}

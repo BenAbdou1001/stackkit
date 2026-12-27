@@ -1,0 +1,28 @@
+services:
+  app:
+    build: { context: scripts, dockerfile: php.Dockerfile }
+    # --no-reload: without it `artisan serve` drops these variables as soon as an env file exists
+    command: sh -c "composer install && php artisan migrate --force && php artisan serve --host=0.0.0.0 --port=8000 --no-reload"
+    working_dir: /app
+    volumes: ['.:/app']
+    environment:
+      APP_URL: http://localhost:{{apiPort}}
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_DATABASE: {{database}}
+      DB_USERNAME: app
+      DB_PASSWORD: app
+    ports: ['{{apiPort}}:8000']
+    depends_on:
+      postgres: { condition: service_healthy }
+  postgres:
+    image: postgres:17
+    environment: { POSTGRES_DB: {{database}}, POSTGRES_USER: app, POSTGRES_PASSWORD: app }
+    ports: ['5432:5432']
+    volumes: ['postgres:/var/lib/postgresql/data']
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'app']
+      interval: 2s
+      retries: 30
+volumes:
+  postgres:

@@ -1,0 +1,5 @@
+EXPO_PUBLIC_API_URL={{apiUrl}}
+
+# Google sign-in: client ids are public. The web id must be the API's GOOGLE_WEB_CLIENT_ID.
+EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=
+EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID=

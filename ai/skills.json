@@ -1,0 +1,39 @@
+{
+  "always": [
+    "tdd",
+    "codebase-design",
+    "improve-codebase-architecture",
+    "systematic-debugging",
+    "code-review-and-quality",
+    "api-and-interface-design",
+    "security-and-hardening",
+    "performance-optimization",
+    "git-commit"
+  ],
+  "typescript": [
+    "typescript-advanced-types",
+    "zod",
+    "pnpm",
+    "vitest"
+  ],
+  "monorepo": [
+    "turborepo"
+  ],
+  "api": [
+    "supabase-postgres-best-practices"
+  ],
+  "web": [
+    "vercel-react-best-practices",
+    "vercel-composition-patterns",
+    "web-design-guidelines",
+    "frontend-design",
+    "accessibility",
+    "tailwind-design-system",
+    "shadcn",
+    "tanstack-query-best-practices",
+    "tanstack-router",
+    "tanstack-form",
+    "tanstack-table",
+    "playwright-best-practices"
+  ]
+}

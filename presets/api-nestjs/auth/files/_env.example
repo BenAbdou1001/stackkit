@@ -1,0 +1,32 @@
+NODE_ENV=development
+PORT={{apiPort}}
+DATABASE_URL=postgres://postgres:postgres@localhost:5432/{{database}}
+DATABASE_URL_TEST=postgres://postgres:postgres@localhost:5433/{{database}}_test
+WEB_ORIGIN=http://localhost:{{webPort}}
+TRUST_PROXY_HOPS=0
+
+# Public origin of this API (Google redirect URI: <API_ORIGIN>/v1/auth/google/callback)
+API_ORIGIN=http://localhost:{{apiPort}}
+
+# Access tokens (HS256). Required outside development: `openssl rand -hex 32`
+JWT_SECRET=
+JWT_ACCESS_TTL=900
+JWT_REFRESH_TTL=2592000
+
+# Google sign-in. Empty = the Google routes answer 503.
+GOOGLE_WEB_CLIENT_ID=
+GOOGLE_WEB_CLIENT_SECRET=
+GOOGLE_IOS_CLIENT_ID=
+GOOGLE_ANDROID_CLIENT_ID=
+
+# Email: log (development, prints the subject only) | smtp | http
+EMAIL_PROVIDER=log
+EMAIL_FROM="{{name}} <noreply@example.com>"
+EMAIL_SMTP_HOST=
+EMAIL_SMTP_PORT=587
+# tls (port 465) | starttls (587) | none (development only)
+EMAIL_SMTP_TLS=starttls
+EMAIL_SMTP_USER=
+EMAIL_SMTP_PASSWORD=
+EMAIL_HTTP_API_KEY=
+EMAIL_HTTP_BASE_URL=

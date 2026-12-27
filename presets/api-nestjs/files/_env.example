@@ -1,0 +1,6 @@
+NODE_ENV=development
+PORT={{apiPort}}
+DATABASE_URL=postgres://postgres:postgres@localhost:5432/{{database}}
+DATABASE_URL_TEST=postgres://postgres:postgres@localhost:5433/{{database}}_test
+WEB_ORIGIN=http://localhost:{{webPort}}
+TRUST_PROXY_HOPS=0

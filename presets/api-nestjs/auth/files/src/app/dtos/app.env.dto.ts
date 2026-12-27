@@ -1,0 +1,96 @@
+import { z } from 'zod';
+
+/** An unset variable and an empty one (as compose passes it) mean the same. */
+const optionalText = z.preprocess(value => (value === '' ? undefined : value), z.string().min(1).optional());
+
+/**
+ * Validates the process environment.
+ * @public
+ */
+export const AppEnvSchema = z
+    .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']),
+    PORT: z.coerce.number().int().positive().default({{apiPort}}),
+    DATABASE_URL: z.string().min(1),
+    // Browser origin of the web app (CORS)
+    WEB_ORIGIN: z.url().default('http://localhost:{{webPort}}'),
+    // Reverse-proxy hops to trust for the client IP (0 = none, 1 = one proxy in front)
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
+    // Public origin of this API (Google redirect URI)
+    API_ORIGIN: z.url().default('http://localhost:{{apiPort}}'),
+    // Tokens: HS256 secret (required in production), lifetimes in seconds
+    JWT_SECRET: z.preprocess(
+        value => (value === '' ? undefined : value),
+        z.string().min(32).optional(),
+    ),
+    JWT_ACCESS_TTL: z.coerce.number().int().positive().default(900),
+    JWT_REFRESH_TTL: z.coerce.number().int().positive().default(2592000),
+
+    // Google sign-in: every configured client id is an accepted audience
+    GOOGLE_WEB_CLIENT_ID: optionalText,
+    GOOGLE_WEB_CLIENT_SECRET: optionalText,
+    GOOGLE_IOS_CLIENT_ID: optionalText,
+    GOOGLE_ANDROID_CLIENT_ID: optionalText,
+
+
+    // Email: EMAIL_PROVIDER picks one sender; each validates its own variables below.
+    EMAIL_PROVIDER: z.enum(['log', 'http', 'smtp']).default('log'),
+    EMAIL_FROM: optionalText,
+    EMAIL_HTTP_API_KEY: optionalText,
+    EMAIL_HTTP_BASE_URL: optionalText,
+    EMAIL_SMTP_HOST: optionalText,
+    EMAIL_SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+    EMAIL_SMTP_TLS: z.enum(['tls', 'starttls', 'none']).default('starttls'),
+    EMAIL_SMTP_USER: optionalText,
+    EMAIL_SMTP_PASSWORD: optionalText,
+})
+    .superRefine((data, ctx) => {
+        const requireVars = (
+            names: (keyof typeof data)[],
+            why: string,
+        ): void => {
+            for (const name of names) {
+                if (!data[name]) {
+                    ctx.addIssue({
+                        code: 'custom',
+                        path: [name],
+                        message: `${String(name)} is required ${why}`,
+                    });
+                }
+            }
+        };
+        if (data.EMAIL_PROVIDER === 'http') {
+            requireVars(
+                ['EMAIL_HTTP_API_KEY', 'EMAIL_HTTP_BASE_URL', 'EMAIL_FROM'],
+                'when EMAIL_PROVIDER=http',
+            );
+        }
+        if (data.EMAIL_PROVIDER === 'smtp') {
+            requireVars(
+                ['EMAIL_SMTP_HOST', 'EMAIL_FROM'],
+                'when EMAIL_PROVIDER=smtp',
+            );
+            if (data.EMAIL_SMTP_USER && !data.EMAIL_SMTP_PASSWORD) {
+                requireVars(['EMAIL_SMTP_PASSWORD'], 'with EMAIL_SMTP_USER');
+            }
+            if (data.EMAIL_SMTP_PASSWORD && !data.EMAIL_SMTP_USER) {
+                requireVars(['EMAIL_SMTP_USER'], 'with EMAIL_SMTP_PASSWORD');
+            }
+        }
+        if (data.NODE_ENV !== 'development') {
+            requireVars(['JWT_SECRET'], 'outside development');
+        }
+        if (data.NODE_ENV === 'production' && data.EMAIL_PROVIDER === 'smtp' && data.EMAIL_SMTP_TLS === 'none') {
+            ctx.addIssue({
+                code: 'custom',
+                path: ['EMAIL_SMTP_TLS'],
+                message: 'EMAIL_SMTP_TLS=none is not allowed in production',
+            });
+        }
+    });
+
+/**
+ * Validated environment variables, inferred from `AppEnvSchema`.
+ * @public
+ */
+export type AppEnvDto = z.infer<typeof AppEnvSchema>;
