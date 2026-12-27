@@ -58,6 +58,7 @@ Clients default to the chosen backend's development address.
 | `--setup-project` | any mix of backend, web and mobile, as a monorepo or separate repos |
 | `--setup-backend`, `--setup-frontend`, `--setup-mobile` | one app |
 | `--setup-ai` | adds the AI environment to the current folder, keeping existing files |
+| `--add backend\|web\|mobile` | run at a monorepo root: one more app in `apps/`, linked to `contracts`, rules updated |
 | `-h`, `--help` | every option |
 | `-v`, `--version` | the version |
 

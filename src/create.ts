@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { planParts } from './answers.ts'
@@ -32,17 +32,22 @@ const works = (command: string, args: string[]) => spawnSync(command, args, { st
 
 /** Everything that would stop the setup, found before anything is created. */
 export function preflight(cwd: string, answers: Answers): string[] {
-  const problems: string[] = []
   const parts = planParts(answers)
-  if (Number(process.versions.node.split('.')[0]) < 24) problems.push('Node 24 or newer is required.')
-  const node = answers.monorepo || parts.some((p) => loadPreset(p.preset).language === 'typescript')
-  for (const tool of node ? ['git', 'pnpm'] : ['git']) if (!works(tool, ['--version'])) problems.push(`${tool} is not installed.`)
-  if (parts.some((p) => loadPreset(p.preset).language === 'php') && !works('docker', ['info'])) {
-    problems.push('Docker must be installed and running: PHP commands run in a container.')
-  }
+  const problems = toolProblems(parts, answers.monorepo)
   for (const repo of new Set(parts.map((p) => p.repo))) {
     const path = join(cwd, repo)
     if (existsSync(path) && readdirSync(path).length) problems.push(`${path} exists and is not empty.`)
+  }
+  return problems
+}
+
+export function toolProblems(parts: Part[], monorepo: boolean): string[] {
+  const problems: string[] = []
+  if (Number(process.versions.node.split('.')[0]) < 24) problems.push('Node 24 or newer is required.')
+  const node = monorepo || parts.some((p) => loadPreset(p.preset).language === 'typescript')
+  for (const tool of node ? ['git', 'pnpm'] : ['git']) if (!works(tool, ['--version'])) problems.push(`${tool} is not installed.`)
+  if (parts.some((p) => loadPreset(p.preset).language === 'php') && !works('docker', ['info'])) {
+    problems.push('Docker must be installed and running: PHP commands run in a container.')
   }
   return problems
 }
@@ -73,7 +78,14 @@ function pinDependencies(dir: string, part: Part, answers: Answers) {
 const PREPARE = 'test -e .git && git config core.hooksPath .githooks || true'
 
 /** Runs the official generator, then lays the preset over it. */
-async function createPart(root: string, part: Part, answers: Answers, repoParts: Part[], run: Run) {
+export async function createPart(
+  root: string,
+  part: Part,
+  answers: Answers,
+  repoParts: Part[],
+  run: Run,
+  allParts = planParts(answers),
+) {
   const preset = loadPreset(part.preset)
   const dir = join(root, part.dir)
   const parent = join(dir, '..')
@@ -93,7 +105,7 @@ async function createPart(root: string, part: Part, answers: Answers, repoParts:
   const values = {
     name: answers.name,
     contracts: shared ? `@${answers.name}/contracts` : (preset.contract?.import ?? ''),
-    ...templateValues(planParts(answers), answers),
+    ...templateValues(allParts, answers),
   }
   const layers = ['files', ...(answers.monorepo ? ['files-monorepo'] : []), ...(answers.auth ? ['auth/files'] : [])]
   for (const source of presetLayers(part.preset)) {
@@ -195,17 +207,24 @@ function createWorkspace(root: string, answers: Answers, parts: Part[]) {
       'check:arch': {},
     },
   })
-  if (hasTypescript) {
-    const source = join(ROOT, 'presets/_contracts')
-    let index = fill(readFileSync(join(source, 'index.ts'), 'utf8'), values)
-    if (answers.auth) {
-      index += "\nexport * from './auth.js'\n"
-      put(root, 'packages/contracts/src/auth.ts', readFileSync(join(source, 'auth.ts'), 'utf8'), log)
-    }
-    put(root, 'packages/contracts/src/index.ts', index, log)
-    for (const file of ['package.json', 'tsconfig.json']) {
-      put(root, `packages/contracts/${file}`, fill(readFileSync(join(source, file), 'utf8'), values), log)
-    }
+  if (hasTypescript) writeContracts(root, answers)
+}
+
+/** The shared wire types. An existing package keeps its files and only gains what authentication needs. */
+export function writeContracts(root: string, answers: Answers) {
+  const log: Log = { written: [], skipped: [] }
+  const values = { name: answers.name }
+  const source = join(ROOT, 'presets/_contracts')
+  const exportAuth = "\nexport * from './auth.js'\n"
+  const index = fill(readFileSync(join(source, 'index.ts'), 'utf8'), values)
+  put(root, 'packages/contracts/src/index.ts', answers.auth ? index + exportAuth : index, log)
+  if (answers.auth) {
+    put(root, 'packages/contracts/src/auth.ts', readFileSync(join(source, 'auth.ts'), 'utf8'), log)
+    const path = join(root, 'packages/contracts/src/index.ts')
+    if (!readFileSync(path, 'utf8').includes("'./auth.js'")) appendFileSync(path, exportAuth)
+  }
+  for (const file of ['package.json', 'tsconfig.json']) {
+    put(root, `packages/contracts/${file}`, fill(readFileSync(join(source, file), 'utf8'), values), log)
   }
 }
 
@@ -255,7 +274,7 @@ export function setupCommands(part: Part, answers: Answers): string[][] {
   ]
 }
 
-async function setUp(root: string, repoParts: Part[], answers: Answers, typescript: boolean, run: Run) {
+export async function setUp(root: string, repoParts: Part[], answers: Answers, typescript: boolean, run: Run) {
   const late = repoParts.filter((p) => setupCommands(p, answers).length)
   // the apps import the contracts package by its built output
   if (late.length && answers.monorepo && typescript) {
@@ -269,6 +288,6 @@ async function setUp(root: string, repoParts: Part[], answers: Answers, typescri
     if (loadPreset(part.preset).language === 'typescript') pinDependencies(join(root, part.dir), part, answers)
   }
   if (late.some((p) => loadPreset(p.preset).language === 'typescript')) {
-    await run('Install pinned versions', ['pnpm', 'install'], root)
+    await run('Install pinned versions', ['pnpm', 'install', '--no-frozen-lockfile'], root)
   }
 }

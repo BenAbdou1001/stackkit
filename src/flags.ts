@@ -6,7 +6,9 @@ import type { Kind, PresetId, Tool } from './answers.ts'
 import { databaseError, Invalid, KINDS, portError } from './questions.ts'
 import type { Draft } from './questions.ts'
 
-export const ACTIONS = ['setup-project', 'setup-backend', 'setup-frontend', 'setup-mobile', 'setup-ai'] as const
+export const ACTIONS = ['setup-project', 'setup-backend', 'setup-frontend', 'setup-mobile', 'setup-ai', 'add'] as const
+/** What `--add` takes. */
+export const ADD: Record<string, Kind> = { backend: 'api', web: 'web', mobile: 'mobile' }
 export type Action = (typeof ACTIONS)[number]
 export const ONLY: Record<Action, Kind | undefined> = {
   'setup-project': undefined,
@@ -14,6 +16,7 @@ export const ONLY: Record<Action, Kind | undefined> = {
   'setup-frontend': 'web',
   'setup-mobile': 'mobile',
   'setup-ai': undefined,
+  add: undefined,
 }
 
 /** What the person types for each stack. */
@@ -36,6 +39,7 @@ const OPTIONS = {
   'setup-frontend': flag,
   'setup-mobile': flag,
   'setup-ai': flag,
+  add: value,
   name: value,
   backend: value,
   web: value,
@@ -61,6 +65,7 @@ Actions (none: a menu)
   --setup-frontend    one web front end
   --setup-mobile      one mobile app
   --setup-ai          add the AI environment to the current folder
+  --add <part>        backend | web | mobile, into the monorepo of the current folder
 
 Answers (anything left out is asked)
   --name <name>       project name
@@ -94,8 +99,13 @@ export function parseFlags(args: string[]) {
   } catch (error) {
     throw new Invalid(`${(error as Error).message.split('. ')[0]}. Run stackkit --help.`)
   }
-  const actions = ACTIONS.filter((a) => values[a])
+  const actions = ACTIONS.filter((a) => values[a] !== undefined)
   if (actions.length > 1) throw new Invalid(`Pick one action, not ${actions.map((a) => `--${a}`).join(' and ')}.`)
+  if (values.add !== undefined) {
+    if (!ADD[values.add]) throw new Invalid(`--add takes ${Object.keys(ADD).join(', ')}, not "${values.add}".`)
+    const fixed = (['name', 'monorepo', 'tools', 'git', 'commit'] as const).find((f) => values[f] !== undefined)
+    if (fixed) throw new Invalid(`--${fixed} does not belong to --add: the monorepo already has it.`)
+  }
   return { values, action: actions[0] }
 }
 

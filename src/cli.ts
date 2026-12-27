@@ -5,14 +5,16 @@ import { styleText } from 'node:util'
 
 import { cancel, intro, log, note, outro } from '@clack/prompts'
 
+import { addApp, addProblems, readMonorepo } from './add.ts'
+import type { Monorepo } from './add.ts'
 import { planParts, PRESETS } from './answers.ts'
-import type { Answers, Part } from './answers.ts'
+import type { Answers, Kind, Part } from './answers.ts'
 import { writeAi } from './ai.ts'
 import { createProject, preflight, setupCommands, SetupError } from './create.ts'
 import { detect } from './detect.ts'
 import { copyTree } from './files.ts'
 import type { Log } from './files.ts'
-import { answersGiven, draftFrom, HELP, ONLY, parseFlags } from './flags.ts'
+import { ADD, answersGiven, draftFrom, HELP, ONLY, parseFlags } from './flags.ts'
 import type { Action, Flags } from './flags.ts'
 import { presetLayers, ROOT, templateValues } from './presets.ts'
 import { terminalPrompt } from './prompt.ts'
@@ -22,6 +24,7 @@ import {
   collect,
   finalize,
   Invalid,
+  KIND_LABELS,
   KINDS,
   nameError,
   stacksOf,
@@ -32,12 +35,14 @@ import {
 } from './questions.ts'
 import type { Context, Draft, Prompt } from './questions.ts'
 import { runner } from './run.ts'
-import { brandTerminal } from './theme.ts'
+import { brandTerminal, logo } from './theme.ts'
 
 const version = () => (JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as { version: string }).version
 
-const banner = () =>
-  intro(`${styleText(['bgCyan', 'black', 'bold'], ' stackkit ')} ${styleText('dim', `v${version()}  your stack, set up the same way every time`)}`)
+const banner = () => {
+  console.log(`\n${logo(version())}\n`)
+  intro(styleText('dim', 'your stack, set up the same way every time'))
+}
 
 const MENU: { value: Action | 'exit'; label: string; hint?: string }[] = [
   { value: 'setup-project', label: 'New project', hint: 'backend, web and mobile in any mix' },
@@ -45,20 +50,21 @@ const MENU: { value: Action | 'exit'; label: string; hint?: string }[] = [
   { value: 'setup-frontend', label: 'New web front end', hint: 'TanStack Start or React + Vite' },
   { value: 'setup-mobile', label: 'New mobile app', hint: 'Expo' },
   { value: 'setup-ai', label: 'Add the AI environment here', hint: 'keeps your files' },
+  { value: 'add', label: 'Add an app to this monorepo', hint: 'run at its root' },
   { value: 'exit', label: 'Exit' },
 ]
 
-function nextSteps(answers: Answers) {
+function nextSteps(answers: Answers, parts = planParts(answers), inside = false) {
   const lines: string[] = []
-  const parts = planParts(answers)
   // a monorepo installs once, at its root, and the apps need the contracts package built
   const shared = answers.monorepo && !answers.install
   if (shared) {
-    lines.push(styleText('bold', 'Once'), `  cd ${answers.name}`, '  pnpm install', `  pnpm --filter @${answers.name}/contracts build`)
+    const enter = inside ? [] : [`  cd ${answers.name}`]
+    lines.push(styleText('bold', 'Once'), ...enter, '  pnpm install', `  pnpm --filter @${answers.name}/contracts build`)
   }
   for (const part of parts) {
     const at = [part.repo, part.dir === '.' ? '' : part.dir].filter(Boolean).join('/')
-    const steps = [`cd ${shared ? part.dir : at}`]
+    const steps = [`cd ${shared || inside ? part.dir : at}`]
     if (!answers.install) {
       const own = shared || part.preset === 'api-laravel' ? [] : ['pnpm install']
       steps.push(...own, ...setupCommands(part, answers).map((c) => c.join(' ')))
@@ -73,13 +79,18 @@ function nextSteps(answers: Answers) {
 }
 
 /** Shows the answers until the person creates, changes one, or leaves. */
-async function review(prompt: Prompt, draft: Draft, ctx: Context): Promise<Answers | undefined> {
+async function review(
+  prompt: Prompt,
+  draft: Draft,
+  ctx: Context,
+  check = (answers: Answers) => preflight(ctx.cwd, answers),
+): Promise<Answers | undefined> {
   for (;;) {
     let answers: Answers | undefined
     let problems: string[] = []
     try {
       answers = finalize(draft, ctx)
-      problems = preflight(ctx.cwd, answers)
+      problems = check(answers)
     } catch (error) {
       if (!(error instanceof Invalid)) throw error
       problems = [error.message]
@@ -130,6 +141,47 @@ async function setup(prompt: Prompt | undefined, flags: Flags, ctx: Context) {
   const roots = await createProject(ctx.cwd, answers, runner(quiet))
   note(nextSteps(answers), 'Next')
   outro(`${styleText('green', 'Ready:')} ${roots.join(', ')}`)
+}
+
+/** The settled answers come from the monorepo; only the new app is asked about. */
+async function add(prompt: Prompt | undefined, flags: Flags, cwd: string) {
+  const repo: Monorepo = readMonorepo(cwd)
+  const missing = KINDS.filter((k) => !repo.parts.some((p) => p.kind === k))
+  if (!missing.length) throw new Invalid('This monorepo already has a backend, a web app and a mobile app.')
+  const kind: Kind = flags.add
+    ? ADD[flags.add]!
+    : await prompt!.select({ message: 'Add which part?', options: missing.map((value) => ({ value, label: KIND_LABELS[value] })) })
+  if (!missing.includes(kind)) throw new Invalid(`This monorepo already has a ${KIND_LABELS[kind].toLowerCase()}.`)
+  log.info(`${repo.name}: ${repo.parts.map((p) => `${PRESETS[p.preset].label} in ${p.dir}`).join(', ') || 'no apps yet'}`)
+
+  const ctx: Context = { cwd, only: kind, add: true }
+  const draft: Draft = { ...draftFrom(flags, kind), name: repo.name, tools: repo.tools, git: false, commit: false }
+  // what the other apps already use stays
+  draft.auth ??= repo.auth || undefined
+  if (kind !== 'api') draft.apiPort ??= repo.apiPort
+  if (kind !== 'web') draft.webPort ??= repo.webPort
+  if (kind !== 'api') draft.database ??= repo.database
+  let answers: Answers | undefined
+  if (prompt) {
+    await collect(prompt, draft, ctx)
+    answers = await review(prompt, draft, ctx, (a) => addProblems(repo, a))
+    if (!answers) return cancel('Nothing was added.')
+  } else {
+    answers = finalize(draft, ctx)
+    note(summaryLines(draft, ctx).join('\n'), 'Summary')
+  }
+
+  const kept = await addApp(repo, answers, runner(!flags.verbose && Boolean(process.stdout.isTTY)))
+  const part = planParts(answers).map((p) => ({ ...p, dir: `apps/${kind}` }))
+  note(nextSteps(answers, part, true), 'Next')
+  const clients = repo.parts.filter((p) => p.kind !== 'api')
+  if (kind === 'api' && clients.length) {
+    const { apiUrl } = templateValues([...repo.parts, ...part], answers)
+    log.warn(`Check that ${clients.map((p) => p.dir).join(' and ')} call ${apiUrl} (VITE_API_URL or EXPO_PUBLIC_API_URL).`)
+  }
+  if (answers.auth && !repo.auth && repo.parts.length) log.warn('The other apps have no authentication: add it to them too.')
+  if (kept.length) note(kept.join('\n'), `You changed these, so add apps/${kind} to them yourself`)
+  outro(`${styleText('green', 'Added:')} apps/${kind}`)
 }
 
 async function setupAi(prompt: Prompt | undefined, flags: Flags, cwd: string) {
@@ -202,7 +254,8 @@ export async function main(args = process.argv.slice(2), cwd = process.cwd()) {
       if (picked === 'exit') return outro('Bye.')
       action = picked as Action
     }
-    if (action === 'setup-ai') await setupAi(prompt, flags, cwd)
+    if (action === 'add') await add(prompt, flags, cwd)
+    else if (action === 'setup-ai') await setupAi(prompt, flags, cwd)
     else await setup(prompt, flags, { cwd, only: ONLY[action] })
   } catch (error) {
     if (error instanceof Cancelled) cancel('Cancelled.')

@@ -30,7 +30,7 @@ export type Draft = Partial<Answers> & {
 }
 
 /** `only` is the part fixed by --setup-backend, --setup-frontend or --setup-mobile. */
-export type Context = { cwd: string; only?: Kind }
+export type Context = { cwd: string; only?: Kind; add?: boolean }
 
 export const KINDS = ['api', 'web', 'mobile'] as const
 export const KIND_LABELS: Record<Kind, string> = { api: 'Backend', web: 'Web front end', mobile: 'Mobile app' }
@@ -213,7 +213,8 @@ export const STEPS: AnyStep[] = [
     key: 'advanced',
     title: '',
     fallback: () => false,
-    ask: (p) => p.confirm({ message: 'Change ports, database name or git steps?', initial: false }),
+    ask: (p, _, __, ctx) =>
+      p.confirm({ message: `Change ports, database name or ${ctx.add ? 'install' : 'git'} steps?`, initial: false }),
     show: yesNo,
   }),
   step({
@@ -280,7 +281,10 @@ export const STEPS: AnyStep[] = [
   }),
 ]
 
-export const visible = (d: Draft, ctx: Context) => STEPS.filter((s) => s.when?.(d, ctx) ?? true)
+// what an existing monorepo has already settled
+const SETTLED = ['name', 'tools', 'git', 'commit']
+export const visible = (d: Draft, ctx: Context) =>
+  STEPS.filter((s) => (s.when?.(d, ctx) ?? true) && !(ctx.add && SETTLED.includes(s.key)))
 
 /** Asks every visible question the draft does not answer yet. */
 export async function collect(prompt: Prompt, draft: Draft, ctx: Context) {
@@ -319,7 +323,7 @@ export function finalize(draft: Draft, ctx: Context): Answers {
     return (draft[key] ?? s.fallback(draft, ctx)) as T
   }
   const name = value<string>('name')
-  const bad = nameError(name, ctx.cwd)
+  const bad = ctx.add ? undefined : nameError(name, ctx.cwd)
   if (bad) throw new Invalid(`${name}: ${bad}`)
   if (!kindsOf(draft, ctx).length) value('kinds')
 
@@ -342,7 +346,7 @@ export function finalize(draft: Draft, ctx: Context): Answers {
   const git = value<boolean>('git')
   return {
     name,
-    monorepo: ctx.only ? false : value<boolean>('monorepo'),
+    monorepo: ctx.add ? true : ctx.only ? false : value<boolean>('monorepo'),
     presets,
     auth,
     tools: value<Tool[]>('tools'),
