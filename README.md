@@ -24,10 +24,10 @@
 </p>
 
 <p align="center">
-  <img src="assets/demo.svg" alt="stackkit creates a project, Neovim pages through its AI environment, then a Claude Code session is blocked three times" width="842">
+  <img src="assets/demo.svg" alt="stackkit creates a project, Neovim shows its folders and AI environment, an agent is blocked, then commit hooks reject and accept changes" width="842">
 </p>
 
-<p align="center"><sub>Recorded runs. NestJS and TanStack Start are created, installed and checked (27 seconds with a warm package cache, sped up).<br>Then Neovim pages through the AI environment such a project gets. Last, a real Claude Code session, replayed from its log,<br>tries to weaken a checker, switch the hooks off and commit without the git hooks. All three are blocked.</sub></p>
+<p align="center"><sub>Recorded runs. NestJS and TanStack Start are created, installed and checked (27 seconds with a warm package cache, sped up).<br>Then Neovim shows the folder structure and pages through the AI environment. A real Claude Code session, replayed from its log,<br>tries to weaken a checker, switch the hooks off and commit without the git hooks, and is blocked three times.<br>Last, real commits: the hooks reject a drifted AI folder and a broken architecture, then accept the fixes.</sub></p>
 
 ## Why
 
