@@ -4,60 +4,147 @@
 
 <p align="center"><b>Build without drift.</b></p>
 
-stackkit creates a project the same way every time: the official generators at pinned versions, plus an AI environment
-that keeps coding agents on the architecture from the first session to the last.
+<p align="center">
+  Create a project the same way every time: the official generators at pinned versions,<br>
+  plus an AI environment that keeps coding agents on your architecture.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/node-24-c6f24e?labelColor=1e2024" alt="Node 24">
+  <img src="https://img.shields.io/badge/agents-Claude%20Code%20%C2%B7%20OpenCode%20%C2%B7%20Cursor%20%C2%B7%20Codex-c6f24e?labelColor=1e2024" alt="Claude Code, OpenCode, Cursor and Codex">
+  <img src="https://img.shields.io/badge/license-MIT-c6f24e?labelColor=1e2024" alt="MIT license">
+</p>
+
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#what-you-get">What you get</a> ·
+  <a href="#stacks">Stacks</a> ·
+  <a href="#your-own-architecture">Your own architecture</a> ·
+  <a href="#flags">Flags</a>
+</p>
+
+<p align="center">
+  <img src="assets/demo.svg" alt="A terminal runs stackkit: a menu, a few questions, a summary, then seven stages that all pass" width="842">
+</p>
+
+<p align="center"><sub>A recorded run: NestJS and TanStack Start, created, installed and checked. It took 27 seconds with a warm package cache; that part is sped up.</sub></p>
 
 ## Why
 
 An agent that does not know the rules invents them again in every session. stackkit puts the rules in the repository and
-checks them:
+checks them.
 
-| In the new project | What it does |
-| --- | --- |
-| `guides/` | the folder architecture and code rules of each chosen stack |
-| Architecture checkers | fail when code breaks those rules |
-| Agent hooks | load the guide for the file being edited, guard protected files and risky commands |
-| Git hooks and CI | run the checks before code lands |
-| Skills, agents, commands | stack skills, review agents, `/implement-issue` and `/review-pr` for GitHub, Linear, Jira or ClickUp |
-
-Works with Claude Code, OpenCode, Cursor and Codex.
+```mermaid
+flowchart LR
+  A[Your answers] --> B[Official generators<br>at pinned versions]
+  B --> C[Folder architecture,<br>guides, checkers, skills]
+  C --> D{An agent edits code}
+  D --> E[Checks]
+  E -->|a rule is broken| D
+  E -->|it passes| F[Git hooks and CI]
+```
 
 ## Quick start
 
-Needs Node 24, git and pnpm. Laravel also needs Docker (or PHP 8.4 with Composer).
-C++ needs a C++20 compiler, CMake 3.28+ and vcpkg with `VCPKG_ROOT` set; without them, add `--no-install`.
+Needs Node 24, git and pnpm.
 
 ```bash
 git clone https://github.com/BenAbdou1001/stackkit.git
 cd stackkit
 npm install && npm link
-stackkit                  # the logo, the four agents on its road, then a menu
+stackkit
 ```
 
-Every question has a flag, so a project can also be created without any:
+Or skip the questions, since each one has a flag:
 
 ```bash
 stackkit --setup-project --name shop --backend nestjs --web start --mobile expo --auth --yes
 ```
 
-Questions come in three chapters: project, features, AI and delivery. The recommended way asks only what you are
-building and whether people sign in; "Customise" asks the rest. Before anything is created, a summary lets you change any
-answer.
+> [!NOTE]
+> Laravel also needs Docker, or PHP 8.4 with Composer. C++ needs a C++20 compiler, CMake 3.28+ and vcpkg with
+> `VCPKG_ROOT` set; without them, add `--no-install`.
 
-The logo stays at the top with the four agents walking its road beside it, while you answer and while it works; the
-list under it shows each stage with its time. Under 30 lines the logo is drawn at half size; under 20 it is plain.
-`--verbose` shows the output of every step instead, and `STACKKIT_NO_INTRO=1` skips the opening.
+### How a run goes
+
+1. **Questions** in three chapters: project, features, AI and delivery. The recommended way asks only what you are
+   building and whether people sign in. "Customise" asks the rest.
+2. **Summary**, where any answer can still be changed.
+3. **Creation**, with every stage and its time listed.
+
+The logo stays at the top with four agents on its road. Under 30 lines the logo is drawn at half size; under 20 it is
+plain. `--verbose` shows the output of every step, and `STACKKIT_NO_INTRO=1` skips the opening.
+
+## What you get
+
+The project from the recording:
+
+```text
+shop/
+├── apps/
+│   ├── api/              NestJS
+│   └── web/              TanStack Start
+├── packages/contracts/   wire types shared by the apps
+├── guides/               36 rule files: general, backend, frontend
+├── AGENTS.md             where every agent starts
+├── .claude/              hooks, 37 skills, 5 review agents, 5 commands
+├── .opencode/  .cursor/  .codex/  .agents/
+├── .githooks/            commit-msg, pre-commit
+└── .github/              CI
+```
+
+| Layer | What it does |
+| --- | --- |
+| **Guides** | the folder architecture and code rules of each chosen stack |
+| **Architecture checkers** | fail when code breaks those rules |
+| **Agent hooks** | guard protected files and risky commands, check each edit |
+| **Git hooks and CI** | run the checks before code lands |
+| **Skills** | third-party skills for the stacks you picked |
+| **Review agents** | architecture, backend, UI, spec and issue guardians |
+| **Commands** | `/check`, `/new-module`, `/new-feature`, `/implement-issue`, `/review-pr` |
+
+`/implement-issue` and `/review-pr` work with GitHub, Linear, Jira and ClickUp.
+
+The live hooks are not the same in every tool:
+
+| Tool | Guards files and commands | Checks each edit | Loads the guide for the edited file |
+| --- | :---: | :---: | :---: |
+| Claude Code | ✓ | ✓ | ✓ |
+| OpenCode | ✓ | ✓ | |
+| Codex | ✓ | | |
+| Cursor | | | |
+
+Git hooks and CI apply to all four.
 
 ## Stacks
 
-| Part | Stacks | Flag values |
+| Part | Stacks | Flag |
 | --- | --- | --- |
 | Backend | NestJS, Laravel | `--backend nestjs\|laravel\|none` |
 | Web | TanStack Start, React + Vite | `--web start\|vite\|none` |
 | Mobile | Expo | `--mobile expo\|none` |
 | C++ | CMake, vcpkg, Catch2 | `--setup-cpp` |
 
-Clients default to the chosen backend's development address.
+Web and mobile apps point at the chosen backend's development address.
+
+## Authentication
+
+Asked during setup. Both backends serve the same contract (`presets/_contracts/auth.ts`).
+
+- Email and password, verification link, forgot and reset, change password, sign out.
+- Web: `httpOnly` cookies and a CSRF header. Mobile: tokens in the device keychain.
+- Google: redirect on the web, ID token on mobile. Without client ids the Google routes answer 503.
+- Email over SMTP (NestJS also has `log` and `http` senders, Laravel uses its mailers).
+
+<details>
+<summary><b>Before going live</b></summary>
+
+- Serve the web app and the API from one host, or the web app cannot read the CSRF cookie.
+- Emailed links open `WEB_ORIGIN`. A mobile-only project has to change them to the app's scheme.
+- Google sign-in on mobile needs client ids in `app.json` and a development build, not Expo Go.
+- Rate limits live in the API process (NestJS) or its cache store (Laravel).
+
+</details>
 
 ## Your own architecture
 
@@ -82,14 +169,15 @@ stackkit --arch go-service --name orders
 The folder's `README.md` explains every field: rules, guides, starter files, the commands of the gate, and checks that
 need no code (a text a layer may not hold, a pattern its file names must match). Checks match text and names only.
 
-**Read an architecture before using one that is not yours.** It holds commands that run on your machine and instructions
-your AI follows, so do not open an unread one in an AI tool either. stackkit shows them and asks before the first use and after every change (`--trust` without a
-terminal), and refuses folders that try to replace hooks, settings or instruction files. It does not sandbox the
-commands.
+> [!WARNING]
+> Read an architecture before using one that is not yours. It holds commands that run on your machine and instructions
+> your AI follows, so do not open an unread one in an AI tool either. stackkit shows them and asks before the first use
+> and after every change (`--trust` without a terminal), and refuses folders that try to replace hooks, settings or
+> instruction files. It does not sandbox the commands.
 
-## Commands
+## Flags
 
-| Flag | Does |
+| Action | Does |
 | --- | --- |
 | `--setup-project` | any mix of backend, web and mobile, as a monorepo or separate repos |
 | `--setup-backend`, `--setup-frontend`, `--setup-mobile` | one app |
@@ -98,6 +186,9 @@ commands.
 | `--add backend\|web\|mobile` | run at a monorepo root: one more app in `apps/`, linked to `contracts`, rules updated |
 | `-h`, `--help` | every option |
 | `-v`, `--version` | the version |
+
+<details>
+<summary><b>Options that answer the questions</b></summary>
 
 | Option | Answers |
 | --- | --- |
@@ -111,23 +202,9 @@ commands.
 | `-y`, `--yes` | ask nothing, use the defaults |
 | `--verbose` | show the output of every step |
 
-## Authentication
+</details>
 
-Asked during setup. Both backends serve the same contract (`presets/_contracts/auth.ts`).
-
-- Email and password, verification link, forgot and reset, change password, sign out.
-- Web: `httpOnly` cookies and a CSRF header. Mobile: tokens in the device keychain.
-- Google: redirect on the web, ID token on mobile. Without client ids the Google routes answer 503.
-- Email over SMTP (NestJS also has `log` and `http` senders, Laravel uses its mailers).
-
-Before going live:
-
-- Serve the web app and the API from one host, or the web app cannot read the CSRF cookie.
-- Emailed links open `WEB_ORIGIN`. A mobile-only project has to change them to the app's scheme.
-- Google sign-in on mobile needs client ids in `app.json` and a development build, not Expo Go.
-- Rate limits live in the API process (NestJS) or its cache store (Laravel).
-
-## Layout
+## Contributing
 
 | Path | Holds |
 | --- | --- |
@@ -139,8 +216,6 @@ Before going live:
 | `presets/_contracts/` | the wire types shared by the apps |
 | `ai/core/` | what every project gets: hooks, git hooks, guides, issue workflow |
 | `ai/skills/` | vendored third-party skills |
-
-## Test
 
 ```bash
 npm test
