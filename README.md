@@ -24,10 +24,10 @@
 </p>
 
 <p align="center">
-  <img src="assets/demo.svg" alt="A terminal runs stackkit: a menu, a few questions, a summary, then seven stages that all pass" width="842">
+  <img src="assets/demo.svg" alt="stackkit creates a project, Neovim pages through its AI environment, then a Claude Code session is blocked three times" width="842">
 </p>
 
-<p align="center"><sub>A recorded run: NestJS and TanStack Start, created, installed and checked. It took 27 seconds with a warm package cache; that part is sped up.</sub></p>
+<p align="center"><sub>Recorded runs. NestJS and TanStack Start are created, installed and checked (27 seconds with a warm package cache, sped up).<br>Then Neovim pages through the AI environment such a project gets. Last, a real Claude Code session, replayed from its log,<br>tries to weaken a checker, switch the hooks off and commit without the git hooks. All three are blocked.</sub></p>
 
 ## Why
 
