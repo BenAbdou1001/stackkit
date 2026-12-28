@@ -17,7 +17,8 @@ export type Preset = {
   postInstall?: string[][]
   /** Extra package.json keys; `{{name}}` is filled. */
   manifest?: Record<string, unknown>
-  language: 'typescript' | 'php' | 'cpp'
+  /** `other` is an architecture of the person's own: its gate is `scripts/check.sh`. */
+  language: 'typescript' | 'php' | 'cpp' | 'other'
   /** argv of the official generator, run in the parent of the app folder; `{name}` is the app folder name. Empty when there is none. */
   generator: string[]
   /** Paths the generator leaves behind that the preset replaces or forbids. */
@@ -51,11 +52,17 @@ export type Preset = {
 
 export const presetDir = (id: PresetId) => join(ROOT, 'presets', id)
 export const hasPreset = (id: PresetId) => existsSync(join(presetDir(id), 'preset.json'))
+/** A preset made at run time from an architecture folder, with the folders it is laid from. */
+const registered = new Map<PresetId, { preset: Preset; layers: string[] }>()
+export const registerPreset = (id: PresetId, preset: Preset, layers: string[]) => void registered.set(id, { preset, layers })
+
 export const loadPreset = (id: PresetId): Preset =>
-  JSON.parse(readFileSync(join(presetDir(id), 'preset.json'), 'utf8')) as Preset
+  registered.get(id)?.preset ?? (JSON.parse(readFileSync(join(presetDir(id), 'preset.json'), 'utf8')) as Preset)
 
 /** The folders a preset is made of, in the order they are laid down. */
 export function presetLayers(id: PresetId): string[] {
+  const own = registered.get(id)
+  if (own) return own.layers
   const base = loadPreset(id).extends
   return [...(base ? [join(ROOT, 'presets', base)] : []), presetDir(id)]
 }

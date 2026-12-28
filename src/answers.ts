@@ -7,8 +7,9 @@ export const PRESETS = {
   cpp: { kind: 'native', label: 'C++' },
 } as const
 
-export type PresetId = keyof typeof PRESETS
-export type Kind = 'api' | 'web' | 'mobile' | 'native'
+/** `custom` is a person's own architecture (src/arch/): no folder of presets/, so it is not in PRESETS. */
+export type PresetId = keyof typeof PRESETS | 'custom'
+export type Kind = 'api' | 'web' | 'mobile' | 'native' | 'custom'
 export const TOOLS = ['claude', 'opencode', 'cursor', 'codex'] as const
 export type Tool = (typeof TOOLS)[number]
 
@@ -43,7 +44,7 @@ export const identifiers = (name: string) => {
 }
 export const validName = (name: string) => NAME_PATTERN.test(name)
 
-const SUFFIX: Record<Kind, string> = { api: 'backend', web: 'web', mobile: 'mobile', native: 'cpp' }
+const SUFFIX: Record<Kind, string> = { api: 'backend', web: 'web', mobile: 'mobile', native: 'cpp', custom: 'custom' }
 
 export function planParts({ name, monorepo, presets }: Answers): Part[] {
   return presets.map((preset) => {

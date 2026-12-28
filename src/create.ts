@@ -256,8 +256,10 @@ export async function createProject(cwd: string, answers: Answers, run: Run): Pr
     if (answers.monorepo) createWorkspace(root, answers, repoParts)
     for (const part of repoParts) await createPart(root, part, answers, repoParts, run)
     writeAi(root, repoParts, answers)
-    if (git) await run('Start a git repository', ['git', 'init', '-q'], root)
     const node = typescript || answers.monorepo
+    if (git) await run('Start a git repository', ['git', 'init', '-q'], root)
+    // pnpm repositories turn their hooks on when they install; the others have nothing that does
+    if (git && !node) await run('Turn on the git hooks', ['git', 'config', 'core.hooksPath', '.githooks'], root)
     if (install) {
       if (node) await run('Install packages', ['pnpm', 'install'], root)
       await setUp(root, repoParts, answers, typescript, run)

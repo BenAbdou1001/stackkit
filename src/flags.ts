@@ -6,7 +6,7 @@ import type { Kind, PresetId, Tool } from './answers.ts'
 import { databaseError, Invalid, KINDS, portError } from './questions.ts'
 import type { Draft } from './questions.ts'
 
-export const ACTIONS = ['setup-project', 'setup-backend', 'setup-frontend', 'setup-mobile', 'setup-cpp', 'setup-ai', 'add'] as const
+export const ACTIONS = ['setup-project', 'setup-backend', 'setup-frontend', 'setup-mobile', 'setup-cpp', 'setup-ai', 'add', 'check-architecture', 'arch-skills', 'new-architecture'] as const
 /** What `--add` takes. */
 export const ADD: Record<string, Kind> = { backend: 'api', web: 'web', mobile: 'mobile' }
 export type Action = (typeof ACTIONS)[number]
@@ -18,6 +18,9 @@ export const ONLY: Record<Action, Kind | undefined> = {
   'setup-cpp': 'native',
   'setup-ai': undefined,
   add: undefined,
+  'check-architecture': undefined,
+  'arch-skills': undefined,
+  'new-architecture': undefined,
 }
 
 /** What the person types for each stack. */
@@ -42,6 +45,12 @@ const OPTIONS = {
   'setup-cpp': flag,
   'setup-ai': flag,
   add: value,
+  'check-architecture': value,
+  arch: value,
+  trust: flag,
+  'arch-skills': value,
+  'new-architecture': value,
+  pick: value,
   name: value,
   backend: value,
   web: value,
@@ -70,6 +79,15 @@ Actions (none: a menu)
   --setup-ai          add the AI environment to the current folder
   --add <part>        backend | web | mobile, into the monorepo of the current folder
 
+Your own architecture
+  --new-architecture <name>          create its folder, with a drafting skill for your AI tool
+  --arch <name|path|git URL> --name <name>   create a project from it
+  --setup-ai --arch <name|path|git URL>      add its AI environment to the current folder
+  --check-architecture <name|path>   list what is wrong with it
+  --arch-skills <name|path> <words...>   find skills on skills.sh and pin the ones you tick
+  --pick <owner/repo@skill,...>      pin these, without being asked
+  --trust                            agree to it without being asked
+
 Answers (anything left out is asked)
   --name <name>       project name
   --backend <stack>   nestjs | laravel | none
@@ -97,19 +115,22 @@ const split = (text: string) =>
 
 export function parseFlags(args: string[]) {
   let values
+  let words: string[]
   try {
-    values = parseArgs({ args, options: OPTIONS, allowNegative: true, strict: true }).values
+    ;({ values, positionals: words } = parseArgs({ args, options: OPTIONS, allowNegative: true, allowPositionals: true, strict: true }))
   } catch (error) {
     throw new Invalid(`${(error as Error).message.split('. ')[0]}. Run stackkit --help.`)
   }
   const actions = ACTIONS.filter((a) => values[a] !== undefined)
+  if (words.length && values['arch-skills'] === undefined) throw new Invalid(`Unexpected "${words[0]}". Run stackkit --help.`)
+  if (values.pick !== undefined && values['arch-skills'] === undefined) throw new Invalid('--pick goes with --arch-skills.')
   if (actions.length > 1) throw new Invalid(`Pick one action, not ${actions.map((a) => `--${a}`).join(' and ')}.`)
   if (values.add !== undefined) {
     if (!ADD[values.add]) throw new Invalid(`--add takes ${Object.keys(ADD).join(', ')}, not "${values.add}".`)
     const fixed = (['name', 'monorepo', 'tools', 'git', 'commit'] as const).find((f) => values[f] !== undefined)
     if (fixed) throw new Invalid(`--${fixed} does not belong to --add: the monorepo already has it.`)
   }
-  return { values, action: actions[0] }
+  return { values, action: actions[0], words }
 }
 
 export type Flags = ReturnType<typeof parseFlags>['values']

@@ -27,14 +27,16 @@ export type Draft = Partial<Answers> & {
   web?: PresetId
   mobile?: PresetId
   advanced?: boolean
+  /** Recommended takes the defaults for every detail; custom asks them. */
+  mode?: 'recommended' | 'custom'
 }
 
 /** `only` is the part fixed by --setup-backend, --setup-frontend or --setup-mobile. */
 export type Context = { cwd: string; only?: Kind; add?: boolean }
 
 export const KINDS = ['api', 'web', 'mobile'] as const
-export const KIND_LABELS: Record<Kind, string> = { api: 'Backend', web: 'Web front end', mobile: 'Mobile app', native: 'C++' }
-export const STACK_DEFAULTS: Record<Kind, PresetId> = { api: 'api-nestjs', web: 'web-tanstack-start', mobile: 'mobile-expo', native: 'cpp' }
+export const KIND_LABELS: Record<Kind, string> = { api: 'Backend', web: 'Web front end', mobile: 'Mobile app', native: 'C++', custom: 'Your architecture' }
+export const STACK_DEFAULTS: Record<Kind, PresetId> = { api: 'api-nestjs', web: 'web-tanstack-start', mobile: 'mobile-expo', native: 'cpp', custom: 'custom' }
 export const TOOL_LABELS: Record<Tool, string> = {
   claude: 'Claude Code',
   opencode: 'OpenCode',
@@ -80,9 +82,14 @@ export function nameError(value: string, cwd: string) {
   return existsSync(path) && readdirSync(path).length ? `${path} exists and is not empty` : undefined
 }
 
+export type Chapter = 'Project' | 'Features' | 'AI & delivery'
+
 type Step<K extends keyof Draft> = {
   key: K
   title: string
+  chapter: Chapter
+  /** Not asked on the recommended way. */
+  detail?: boolean
   /** Asked only after "change ports, database or git?", but always listed under "change an answer". */
   advanced?: boolean
   when?: (d: Draft, ctx: Context) => boolean
@@ -108,6 +115,7 @@ const SHAPES: { value: string; label: string; hint?: string; kinds?: Kind[] }[] 
 const stackStep = (kind: Kind, message: string) =>
   step({
     key: kind,
+    chapter: 'Project',
     title: KIND_LABELS[kind],
     when: (d, ctx) => has(kind)(d, ctx) && stacksOf(kind).length > 1,
     fallback: () => STACK_DEFAULTS[kind],
@@ -118,6 +126,7 @@ const stackStep = (kind: Kind, message: string) =>
 export const STEPS: AnyStep[] = [
   step({
     key: 'name',
+    chapter: 'Project',
     title: 'Name',
     fallback: () => {
       throw new Invalid('Missing --name.')
@@ -128,6 +137,7 @@ export const STEPS: AnyStep[] = [
   }),
   step({
     key: 'kinds',
+    chapter: 'Project',
     title: 'Parts',
     when: (_, ctx) => !ctx.only,
     fallback: () => {
@@ -156,7 +166,27 @@ export const STEPS: AnyStep[] = [
   stackStep('web', 'Which web stack?'),
   stackStep('mobile', 'Which mobile stack?'),
   step({
+    key: 'mode',
+    chapter: 'Project',
+    title: '',
+    // nothing to choose between when adding an app, or when flags already gave every detail
+    when: (d, ctx) => !ctx.add && unanswered(d, ctx, (s) => Boolean(s.detail) && s.key !== 'advanced'),
+    fallback: () => 'recommended',
+    ask: (p, _, initial) =>
+      p.select({
+        message: 'The rest of the setup',
+        options: [
+          { value: 'recommended' as const, label: 'Recommended', hint: 'every library and AI tool, git, checked' },
+          { value: 'custom' as const, label: 'Customise', hint: 'monorepo, libraries, AI tools, ports, git' },
+        ],
+        initial,
+      }),
+    show: (value) => value,
+  }),
+  step({
     key: 'monorepo',
+    chapter: 'Project',
+    detail: true,
     title: 'Monorepo',
     when: (_, ctx) => !ctx.only,
     fallback: (d, ctx) => kindsOf(d, ctx).length > 1,
@@ -165,6 +195,7 @@ export const STEPS: AnyStep[] = [
   }),
   step({
     key: 'auth',
+    chapter: 'Features',
     title: 'Authentication',
     when: (_, ctx) => ctx.only !== 'native',
     fallback: () => false,
@@ -173,6 +204,8 @@ export const STEPS: AnyStep[] = [
   }),
   step({
     key: 'libs',
+    chapter: 'Features',
+    detail: true,
     title: 'Libraries',
     when: (d, ctx) => optionalLibs(d, ctx).length > 0,
     fallback: (d, ctx) => optionalLibs(d, ctx).map((o) => o.value),
@@ -187,6 +220,8 @@ export const STEPS: AnyStep[] = [
   }),
   step({
     key: 'components',
+    chapter: 'Features',
+    detail: true,
     title: 'UI components',
     when: (d, ctx) => componentsOf(d, ctx).length > 0,
     fallback: () => [],
@@ -201,6 +236,8 @@ export const STEPS: AnyStep[] = [
   }),
   step({
     key: 'tools',
+    chapter: 'AI & delivery',
+    detail: true,
     title: 'AI tools',
     fallback: () => [...TOOLS],
     ask: (p, _, initial) =>
@@ -214,7 +251,10 @@ export const STEPS: AnyStep[] = [
   }),
   step({
     key: 'advanced',
+    chapter: 'AI & delivery',
+    detail: true,
     title: '',
+    when: (d, ctx) => unanswered(d, ctx, (s) => Boolean(s.advanced)),
     fallback: () => false,
     ask: (p, _, __, ctx) =>
       p.confirm({
@@ -228,6 +268,8 @@ export const STEPS: AnyStep[] = [
   }),
   step({
     key: 'apiPort',
+    chapter: 'AI & delivery',
+    detail: true,
     title: 'API port',
     advanced: true,
     when: has('api'),
@@ -238,6 +280,8 @@ export const STEPS: AnyStep[] = [
   }),
   step({
     key: 'webPort',
+    chapter: 'AI & delivery',
+    detail: true,
     title: 'Web port',
     advanced: true,
     when: has('web'),
@@ -256,6 +300,8 @@ export const STEPS: AnyStep[] = [
   }),
   step({
     key: 'database',
+    chapter: 'AI & delivery',
+    detail: true,
     title: 'Database',
     advanced: true,
     when: has('api'),
@@ -265,6 +311,8 @@ export const STEPS: AnyStep[] = [
   }),
   step({
     key: 'git',
+    chapter: 'AI & delivery',
+    detail: true,
     title: 'Git repository',
     advanced: true,
     fallback: () => true,
@@ -273,6 +321,8 @@ export const STEPS: AnyStep[] = [
   }),
   step({
     key: 'commit',
+    chapter: 'AI & delivery',
+    detail: true,
     title: 'First commit',
     advanced: true,
     when: (d) => d.git !== false,
@@ -282,6 +332,8 @@ export const STEPS: AnyStep[] = [
   }),
   step({
     key: 'install',
+    chapter: 'AI & delivery',
+    detail: true,
     title: 'Install and check',
     advanced: true,
     fallback: () => true,
@@ -292,15 +344,18 @@ export const STEPS: AnyStep[] = [
 
 // what an existing monorepo has already settled
 const SETTLED = ['name', 'tools', 'git', 'commit']
+const unanswered = (d: Draft, ctx: Context, match: (s: AnyStep) => boolean): boolean =>
+  STEPS.some((s) => match(s) && (s.when?.(d, ctx) ?? true) && d[s.key as keyof Draft] === undefined)
+
 export const visible = (d: Draft, ctx: Context) =>
   STEPS.filter((s) => (s.when?.(d, ctx) ?? true) && !(ctx.add && SETTLED.includes(s.key)))
 
-/** Asks every visible question the draft does not answer yet. */
-export async function collect(prompt: Prompt, draft: Draft, ctx: Context) {
+/** Asks every visible question the draft does not answer yet. `before` draws the screen for each. */
+export async function collect(prompt: Prompt, draft: Draft, ctx: Context, before?: (step: AnyStep) => void) {
   for (const s of STEPS) {
-    if ((s.advanced && !draft.advanced) || !(s.when?.(draft, ctx) ?? true) || draft[s.key as keyof Draft] !== undefined) {
-      continue
-    }
+    const skipped = (s.advanced && !draft.advanced) || (s.detail && draft.mode === 'recommended')
+    if (skipped || !(s.when?.(draft, ctx) ?? true) || draft[s.key as keyof Draft] !== undefined) continue
+    before?.(s)
     Object.assign(draft, { [s.key]: await s.ask(prompt, draft, safeFallback(s, draft, ctx), ctx) })
   }
   return draft
@@ -311,16 +366,17 @@ function safeFallback(s: AnyStep, draft: Draft, ctx: Context) {
   return s.key === 'name' || s.key === 'kinds' ? undefined : s.fallback(draft, ctx)
 }
 
-export async function change(prompt: Prompt, draft: Draft, ctx: Context, key: keyof Draft) {
+export async function change(prompt: Prompt, draft: Draft, ctx: Context, key: keyof Draft, before?: (step: AnyStep) => void) {
   const s = STEPS.find((x) => x.key === key)!
+  before?.(s)
   const current = draft[key] ?? safeFallback(s, draft, ctx)
   Object.assign(draft, { [key]: await s.ask(prompt, draft, current, ctx) })
   // a new part or library brings questions of its own
-  await collect(prompt, draft, ctx)
+  await collect(prompt, draft, ctx, before)
 }
 
 export const summaryLines = (draft: Draft, ctx: Context) => {
-  const rows = visible(draft, ctx).filter((s) => s.key !== 'advanced')
+  const rows = visible(draft, ctx).filter((s) => s.title)
   const width = Math.max(...rows.map((s) => s.title.length))
   return rows.map((s) => `${s.title.padEnd(width)}  ${s.show((draft[s.key as keyof Draft] ?? s.fallback(draft, ctx)) as never, draft)}`)
 }

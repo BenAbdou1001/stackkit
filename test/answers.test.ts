@@ -77,7 +77,7 @@ test('full stack is the first choice and takes every part', async () => {
 })
 
 test('authentication keeps the form library and does not offer to drop it', async () => {
-  const { answers: result } = await run({ 'Include authentication': true, Libraries: [] })
+  const { answers: result } = await run({ 'The rest': 'custom', 'Include authentication': true, Libraries: [] })
   assert.deepEqual(result.libs, ['form'])
 })
 
@@ -137,4 +137,31 @@ test('ports, database name and libraries reach the preset files', () => {
   const guide = 'a\n<!-- with:table -->\nT\n<!-- /table -->\n<!-- with:form -->\nF\n<!-- /form -->\n{{database}}'
   assert.equal(fill(guide, values), 'a\nT\nshop_db')
   assert.equal(fill(guide, { name: 'x' }), 'a\nT\nF\n{{database}}')
+})
+
+test('the recommended way asks only what is built and whether people sign in', async () => {
+  const { answers: result, asked } = await run({})
+  assert.deepEqual(asked, ['Project name', 'What are you building?', 'Which backend?', 'Which web stack?',
+    'The rest of the setup', 'Include authentication (email and Google)?'])
+  assert.deepEqual([result.monorepo, result.tools.length, result.git, result.install], [true, 4, true, true])
+})
+
+test('customising asks the details too, each in its chapter', async () => {
+  const chapters: string[] = []
+  const { prompt, asked } = scripted({ 'Project name': 'shop', 'The rest': 'custom' })
+  await collect(prompt, {}, { cwd }, (step) => chapters.push(step.chapter))
+  for (const question of ['One monorepo (pnpm + Turborepo)?', 'Which AI tools?']) assert.ok(asked.includes(question), question)
+  // a chapter is never left and come back to
+  assert.deepEqual(chapters.filter((c, i) => c !== chapters[i - 1]), ['Project', 'Features', 'AI & delivery'])
+})
+
+test('the recommended-or-custom question is left out when there is no detail left to ask', async () => {
+  const line = '--setup-project --name shop --backend nestjs --web none --mobile none --monorepo --no-auth --tools claude ' +
+    '--api-port 4000 --database app --git --no-commit --install'
+  const { prompt, asked } = scripted({})
+  await collect(prompt, flags(line), { cwd })
+  assert.deepEqual(asked, [])
+  const added = scripted({ 'Project name': 'shop' })
+  await collect(added.prompt, {}, { cwd, add: true })
+  assert.ok(!added.asked.includes('The rest of the setup'))
 })

@@ -59,3 +59,14 @@ test('the module generator registers what it creates, and the checker stops a fo
     assert.match(result.stderr, expected)
   }
 })
+
+test('a project without pnpm still gets its git hooks, and the first commit passes them', async () => {
+  const who = { GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.com', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.com' }
+  const git = (...args: string[]) => spawnSync('git', args, { cwd: join(cwd, 'with-hooks'), encoding: 'utf8' }).stdout.trim()
+  await createProject(cwd, { ...answers, name: 'with-hooks', git: true, commit: true }, async (label, [command, ...args], at) => {
+    const result = spawnSync(command!, args, { cwd: at, encoding: 'utf8', env: { ...process.env, ...who } })
+    assert.equal(result.status, 0, `${label}: ${result.stderr}`)
+  })
+  assert.equal(git('config', 'core.hooksPath'), '.githooks')
+  assert.equal(git('log', '--format=%s'), 'chore: initial commit')
+})

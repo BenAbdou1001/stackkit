@@ -8,9 +8,16 @@ import { copyTree, fill, hashFolder, put, walk } from './files.ts'
 import type { Log } from './files.ts'
 import { keptLibs, loadPreset, presetLayers, ROOT, templateValues } from './presets.ts'
 
-export type AiOptions = { name: string; monorepo: boolean; auth: boolean; tools: Tool[] } & Settings
+export type AiOptions = {
+  name: string
+  monorepo: boolean
+  auth: boolean
+  tools: Tool[]
+  /** Skills fetched for this project, beyond the vendored ones. */
+  skillFolders?: { name: string; dir: string; source: string }[]
+} & Settings
 
-export const GUIDE_FOLDER: Record<Kind, string> = { api: 'backend', web: 'frontend', mobile: 'mobile', native: 'cpp' }
+export const GUIDE_FOLDER: Record<Kind, string> = { api: 'backend', web: 'frontend', mobile: 'mobile', native: 'cpp', custom: 'stack' }
 
 const CORE = join(ROOT, 'ai/core')
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -163,6 +170,10 @@ const IGNORED = [
   '.claude/settings.local.json',
 ]
 
+/** Some skeletons ignore AI tool folders: re-include them, or none of this gets committed. */
+export const reincluded = (lines: string[]) =>
+  lines.flatMap((line) => /^\/?(\.(?:claude|opencode|cursor|codex|agents))\/?$/.exec(line)?.[1] ?? []).map((f) => `!/${f}/`)
+
 /** Writes the whole AI environment of one repository. Existing files are never overwritten. */
 export function writeAi(root: string, parts: Part[], options: AiOptions): Log {
   const log: Log = { written: [], skipped: [] }
@@ -192,14 +203,17 @@ export function writeAi(root: string, parts: Part[], options: AiOptions): Log {
     }
   }
 
-  const lock: Record<string, { source: string; sha256: string }> = {}
   const sources = JSON.parse(readFileSync(join(ROOT, 'ai/skills.lock.json'), 'utf8')).skills
-  for (const skill of skills) {
-    const from = join(ROOT, 'ai/skills', skill)
-    if (!existsSync(from)) throw new Error(`Skill "${skill}" is missing from ai/skills.`)
+  const installed = [
+    ...skills.map((name) => ({ name, dir: join(ROOT, 'ai/skills', name), source: sources[name]?.source as string })),
+    ...(options.skillFolders ?? []),
+  ]
+  const lock: Record<string, { source: string; sha256: string }> = {}
+  for (const { name, dir, source } of installed) {
+    if (!existsSync(dir)) throw new Error(`Skill "${name}" is missing from ai/skills.`)
     // copied byte for byte: placeholders in third-party text are theirs, not ours
-    for (const file of walk(from)) put(root, `.claude/skills/${skill}/${file}`, readFileSync(join(from, file)), log)
-    lock[skill] = { source: sources[skill].source, sha256: hashFolder(join(root, '.claude/skills', skill)) }
+    for (const file of walk(dir)) put(root, `.claude/skills/${name}/${file}`, readFileSync(join(dir, file)), log)
+    lock[name] = { source, sha256: hashFolder(join(root, '.claude/skills', name)) }
   }
   put(root, 'skills-lock.json', `${JSON.stringify({ version: 1, skills: lock }, null, 2)}\n`, log)
 
@@ -207,7 +221,8 @@ export function writeAi(root: string, parts: Part[], options: AiOptions): Log {
     .filter((f) => f.endsWith('.md') && f !== 'README.md')
     .sort()
   put(root, 'guides/README.md', guideIndex(guides), log)
-  put(root, '.claude/skills/engineering-guides/SKILL.md', engineeringSkill(guides, skills), log)
+  const names = installed.map((s) => s.name).sort()
+  put(root, '.claude/skills/engineering-guides/SKILL.md', engineeringSkill(guides, names), log)
 
   const rules = presets.flatMap(({ part, preset }) =>
     preset.guideRules.map(([pattern, list]): [string, string[]] => [
@@ -227,7 +242,7 @@ export function writeAi(root: string, parts: Part[], options: AiOptions): Log {
     protected: presets.flatMap(({ part, preset }) => preset.protected.map(([p, why]) => [inApp(part.dir, p), why])),
     deny: [],
     ask: [],
-    vendoredSkills: skills,
+    vendoredSkills: names,
   }
   put(root, '.claude/stack.json', `${JSON.stringify(stack, null, 2)}\n`, log)
   put(root, '.claude/settings.local.json', '{}\n', log)
@@ -262,9 +277,7 @@ export function writeAi(root: string, parts: Part[], options: AiOptions): Log {
   const path = join(root, '.gitignore')
   const current = existsSync(path) ? readFileSync(path, 'utf8') : ''
   const lines = current.split('\n').map((line) => line.trim())
-  // some skeletons ignore AI tool folders: re-include them, or none of this gets committed
-  const hidden = lines.flatMap((line) => /^\/?(\.(?:claude|opencode|cursor|codex|agents))\/?$/.exec(line)?.[1] ?? [])
-  const missing = [...hidden.map((folder) => `!/${folder}/`), ...IGNORED].filter((line) => !lines.includes(line))
+  const missing = [...reincluded(lines), ...IGNORED].filter((line) => !lines.includes(line))
   if (missing.length) {
     appendFileSync(path, `${current && !current.endsWith('\n') ? '\n' : ''}${missing.join('\n')}\n`)
   }
