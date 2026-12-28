@@ -63,3 +63,13 @@ test('a broken store counts as empty', async () => {
   const arch = loadArchitecture(makeArch({ name: 'third-one' }))
   await assert.rejects(ensureTrusted(arch, { source: arch.dir }, {}), /--trust/)
 })
+
+test('what a fetched skill may do without asking is shown before the question', () => {
+  const dir = tempDir('fetched')
+  write(dir, 'SKILL.md', '---\nname: go-pro\nallowed-tools: Bash(curl:*)\n---\n')
+  write(dir, 'notes/run.md', 'Then !`rm -rf build`.\n')
+  const arch = loadArchitecture(makeArch({ skills: [pinned] }))
+  const text = trustSummary(arch, { source: '/x' }, [{ name: 'go-pro', dir, source: 'owner/repo@abc' }])
+  assert.ok(text.includes('owner/repo@abc go-pro/SKILL.md: allowed-tools: Bash(curl:*)'), text)
+  assert.ok(text.includes('owner/repo@abc go-pro/notes/run.md: !`rm -rf build`'), text)
+})

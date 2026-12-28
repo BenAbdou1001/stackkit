@@ -162,3 +162,9 @@ test('a pinned skill that brings hooks or frees itself is refused', () => {
   commit(join(base, 'owner/hooked'), { 'SKILL.md': '---\nname: hooked\nhooks:\n  Stop: []\n---\n' })
   assert.throws(() => fetchSkill('owner/hooked', 'hooked'), /hooks/)
 })
+
+test('a pinned skill is held to the same known fields as a bundled one', () => {
+  // YAML reads this key as "hooks", which a list of forbidden words does not
+  commit(join(base, 'owner/escaped'), { 'SKILL.md': '---\nname: escaped\n"\\x68ooks":\n  Stop: []\n---\n' })
+  assert.throws(() => fetchSkill('owner/escaped', 'escaped'), /may not say/)
+})

@@ -342,7 +342,9 @@ async function fromArchitecture(prompt: Prompt | undefined, flags: Flags, cwd: s
 async function useArchitecture(prompt: Prompt | undefined, flags: Flags, cwd: string, action: Action | undefined,
   arch: Architecture, from: { source: string; commit?: string }) {
   const draft = draftFrom(flags)
-  if (!(await ensureTrusted(arch, from, { prompt, trust: flags.trust }))) return cancel('Nothing was written.')
+  // fetched before the question, so that what they are allowed to do is in front of the person who answers it
+  const skills = fetchPinned(arch.skills)
+  if (!(await ensureTrusted(arch, from, { prompt, trust: flags.trust, skills }))) return cancel('Nothing was written.')
 
   const toolStep = STEPS.find((s) => s.key === 'tools')!
   const allTools = toolStep.fallback(draft, { cwd })
@@ -352,7 +354,7 @@ async function useArchitecture(prompt: Prompt | undefined, flags: Flags, cwd: st
     if (prompt && !(await prompt.confirm({ message: `Write the AI environment into ${cwd}?`, initial: true }))) {
       return cancel('Nothing was written.')
     }
-    const written = addEnvironment(cwd, arch, { tools }, fetchPinned(arch.skills))
+    const written = addEnvironment(cwd, arch, { tools }, skills)
     log.success(`Wrote ${written.written.length} files.`)
     if (written.skipped.length) note(written.skipped.join('\n'), 'Kept your existing files')
     note(checkReport(cwd), 'Architecture check (your code was not changed)')
@@ -363,7 +365,6 @@ async function useArchitecture(prompt: Prompt | undefined, flags: Flags, cwd: st
   if (!name && prompt) name = await prompt.text({ message: 'Project name', validate: (value) => nameError(value, cwd) })
   if (!name) throw new Invalid('Give the project a name with --name.')
   const { git, commit, install } = draft
-  const skills = fetchPinned(arch.skills)
   const stages = architectureStages(arch.setup.length, { git: git ?? true, commit: commit ?? false, install: install ?? true })
   const root = await running(flags, `Creating ${name}`, stages, (run) =>
     createFromArchitecture(cwd, arch, { name, tools, git, commit, install }, run, skills),

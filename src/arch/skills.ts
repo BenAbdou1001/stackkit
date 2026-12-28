@@ -8,10 +8,10 @@ import { hashFolder } from '../files.ts'
 import { Invalid } from '../questions.ts'
 import { SetupError } from '../run.ts'
 import { SKILL_NAME, SKILL_SOURCE, validateArchitecture } from './format.ts'
-import { frontMatter, RUNS_OR_FREES } from './front-matter.ts'
+import { unknownField } from './front-matter.ts'
 import type { PinnedSkill } from './format.ts'
 import type { SkillFolder } from './project.ts'
-import { listTree } from './safety.ts'
+import { listTree, visible } from './safety.ts'
 
 export type Fetched = { dir: string; license: string; commit: string; sha256: string }
 
@@ -62,8 +62,8 @@ function copySkill(repo: Repo, source: string, name: string): Fetched {
   const { files, problems } = listTree(folder)
   if (problems.length) throw new SetupError(`${source}@${name}: ${problems.join(', ')}`)
   for (const file of files.filter((f) => basename(f).toLowerCase() === 'skill.md')) {
-    const field = RUNS_OR_FREES.exec(frontMatter(readFileSync(join(folder, file), 'utf8')) ?? '')?.[1]
-    if (field) throw new SetupError(`${source}@${name}: its front matter has "${field}", which runs code or lifts prompts.`)
+    const line = unknownField(readFileSync(join(folder, file), 'utf8'))
+    if (line) throw new SetupError(`${source}@${name}: its front matter may not say "${visible(line.trim())}".`)
   }
   const dir = temp()
   const copy = (from: string, to: string) => {

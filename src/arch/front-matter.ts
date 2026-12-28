@@ -4,9 +4,6 @@ const ALLOWED = ['name', 'description', 'when_to_use', 'tools', 'disallowedTools
   'compatibility', 'argument-hint', 'arguments', 'disable-model-invocation', 'user-invocable', 'paths', 'context',
   'agent', 'mode', 'temperature', 'subtask']
 
-/** The fields that run commands or lift the permission prompts, wherever a skill comes from. */
-export const RUNS_OR_FREES = /^["']?(hooks|permissionMode|mcpServers)["']?\s*:/m
-
 export const frontMatter = (text: string) =>
   /^\uFEFF?---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(\r?\n|$)/.exec(text)?.[1]
 
