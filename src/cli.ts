@@ -49,6 +49,7 @@ const MENU: { value: Action | 'exit'; label: string; hint?: string }[] = [
   { value: 'setup-backend', label: 'New backend', hint: 'NestJS or Laravel' },
   { value: 'setup-frontend', label: 'New web front end', hint: 'TanStack Start or React + Vite' },
   { value: 'setup-mobile', label: 'New mobile app', hint: 'Expo' },
+  { value: 'setup-cpp', label: 'New C++ project', hint: 'libs and apps, CMake, vcpkg, Catch2' },
   { value: 'setup-ai', label: 'Add the AI environment here', hint: 'keeps your files' },
   { value: 'add', label: 'Add an app to this monorepo', hint: 'run at its root' },
   { value: 'exit', label: 'Exit' },
@@ -66,8 +67,12 @@ function nextSteps(answers: Answers, parts = planParts(answers), inside = false)
     const at = [part.repo, part.dir === '.' ? '' : part.dir].filter(Boolean).join('/')
     const steps = [`cd ${shared || inside ? part.dir : at}`]
     if (!answers.install) {
-      const own = shared || part.preset === 'api-laravel' ? [] : ['pnpm install']
-      steps.push(...own, ...setupCommands(part, answers).map((c) => c.join(' ')))
+      const own = shared || part.preset === 'api-laravel' || part.preset === 'cpp' ? [] : ['pnpm install']
+      steps.push(...own, ...setupCommands(part, answers).map((c) => (c[0] === 'sh' && c[1] === '-c' ? c[2]! : c.join(' '))))
+    }
+    if (part.preset === 'cpp') {
+      lines.push(styleText('bold', PRESETS.cpp.label), ...[...steps, 'sh scripts/check.sh'].map((s) => `  ${s}`))
+      continue
     }
     steps.push('copy .env.example to .env and set the values')
     if (part.preset === 'api-nestjs') steps.push('docker compose up -d', 'pnpm db:generate && pnpm db:migrate', 'pnpm dev')
@@ -196,7 +201,7 @@ async function setupAi(prompt: Prompt | undefined, flags: Flags, cwd: string) {
     if (!named.length && !prompt) throw new Invalid('No stack found here. Say which with --backend, --web or --mobile.')
     const presets = named.length
       ? named
-      : await prompt!.multi({ message: 'Which stacks?', options: KINDS.flatMap(stacksOf), required: true })
+      : await prompt!.multi({ message: 'Which stacks?', options: [...KINDS, 'native' as const].flatMap(stacksOf), required: true })
     const monorepo = draft.monorepo ?? presets.length > 1
     const planned = planParts({ name: basename(cwd), monorepo, presets, auth: false, tools: [] })
     parts = planned.map((p) => ({ ...p, repo: basename(cwd) }))
@@ -229,7 +234,8 @@ async function setupAi(prompt: Prompt | undefined, flags: Flags, cwd: string) {
 
   for (const part of parts) {
     const dir = join(cwd, part.dir)
-    if (!existsSync(join(dir, 'scripts/check-architecture.mjs')) || !existsSync(join(dir, 'package.json'))) continue
+    const runnable = part.preset === 'cpp' || existsSync(join(dir, 'package.json'))
+    if (!existsSync(join(dir, 'scripts/check-architecture.mjs')) || !runnable) continue
     const result = spawnSync('node', ['scripts/check-architecture.mjs'], { cwd: dir, encoding: 'utf8' })
     note((result.stdout + result.stderr).trim(), `Architecture check of ${part.dir} (your code was not changed)`)
   }

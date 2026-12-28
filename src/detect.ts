@@ -17,6 +17,7 @@ function presetAt(dir: string): PresetId | null {
   if (deps.expo) return 'mobile-expo'
   if (deps['@tanstack/react-start']) return 'web-tanstack-start'
   if (deps.react && deps.vite) return 'web-vite-react'
+  if (existsSync(join(dir, 'CMakeLists.txt'))) return 'cpp'
   return null
 }
 

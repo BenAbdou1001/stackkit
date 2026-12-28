@@ -6,7 +6,7 @@ import type { Kind, PresetId, Tool } from './answers.ts'
 import { databaseError, Invalid, KINDS, portError } from './questions.ts'
 import type { Draft } from './questions.ts'
 
-export const ACTIONS = ['setup-project', 'setup-backend', 'setup-frontend', 'setup-mobile', 'setup-ai', 'add'] as const
+export const ACTIONS = ['setup-project', 'setup-backend', 'setup-frontend', 'setup-mobile', 'setup-cpp', 'setup-ai', 'add'] as const
 /** What `--add` takes. */
 export const ADD: Record<string, Kind> = { backend: 'api', web: 'web', mobile: 'mobile' }
 export type Action = (typeof ACTIONS)[number]
@@ -15,17 +15,18 @@ export const ONLY: Record<Action, Kind | undefined> = {
   'setup-backend': 'api',
   'setup-frontend': 'web',
   'setup-mobile': 'mobile',
+  'setup-cpp': 'native',
   'setup-ai': undefined,
   add: undefined,
 }
 
 /** What the person types for each stack. */
-const STACKS: Record<Kind, Record<string, PresetId>> = {
+const STACKS: Record<(typeof KINDS)[number], Record<string, PresetId>> = {
   api: { nestjs: 'api-nestjs', laravel: 'api-laravel' },
   web: { start: 'web-tanstack-start', 'tanstack-start': 'web-tanstack-start', vite: 'web-vite-react' },
   mobile: { expo: 'mobile-expo' },
 }
-const STACK_FLAGS: Record<Kind, 'backend' | 'web' | 'mobile'> = { api: 'backend', web: 'web', mobile: 'mobile' }
+const STACK_FLAGS: Record<(typeof KINDS)[number], 'backend' | 'web' | 'mobile'> = { api: 'backend', web: 'web', mobile: 'mobile' }
 
 const flag = { type: 'boolean' } as const
 const value = { type: 'string' } as const
@@ -38,6 +39,7 @@ const OPTIONS = {
   'setup-backend': flag,
   'setup-frontend': flag,
   'setup-mobile': flag,
+  'setup-cpp': flag,
   'setup-ai': flag,
   add: value,
   name: value,
@@ -64,6 +66,7 @@ Actions (none: a menu)
   --setup-backend     one backend
   --setup-frontend    one web front end
   --setup-mobile      one mobile app
+  --setup-cpp         one C++ project: libs/, apps/, CMake, vcpkg, Catch2
   --setup-ai          add the AI environment to the current folder
   --add <part>        backend | web | mobile, into the monorepo of the current folder
 

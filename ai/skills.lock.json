@@ -12,6 +12,12 @@
     "codebase-design": {
       "source": "mattpocock/skills@688f28b1fffc493a91d0d92f4a41ec1a8a853194"
     },
+    "cpp-coding-standards": {
+      "source": "affaan-m/ecc@1ac9ecb1785281ed310d049b8561e09f8df6888e"
+    },
+    "cpp-pro": {
+      "source": "jeffallan/claude-skills@2a775921812cc1621a104c29adc2a72d0d243b9d"
+    },
     "drizzle-orm-patterns": {
       "source": "giuseppe-trisciuoglio/developer-kit"
     },

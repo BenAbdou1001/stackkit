@@ -2,6 +2,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { sync } from '../ai/core/scripts/sync-ai.mjs'
+import { identifiers } from './answers.ts'
 import type { Kind, Part, Settings, Tool } from './answers.ts'
 import { copyTree, fill, hashFolder, put, walk } from './files.ts'
 import type { Log } from './files.ts'
@@ -9,7 +10,7 @@ import { keptLibs, loadPreset, presetLayers, ROOT, templateValues } from './pres
 
 export type AiOptions = { name: string; monorepo: boolean; auth: boolean; tools: Tool[] } & Settings
 
-export const GUIDE_FOLDER: Record<Kind, string> = { api: 'backend', web: 'frontend', mobile: 'mobile' }
+export const GUIDE_FOLDER: Record<Kind, string> = { api: 'backend', web: 'frontend', mobile: 'mobile', native: 'cpp' }
 
 const CORE = join(ROOT, 'ai/core')
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -19,7 +20,7 @@ const inApp = (dir: string, pattern: string) =>
   dir === '.' ? pattern : pattern.startsWith('^') ? `^${escape(dir)}/${pattern.slice(1)}` : pattern
 
 export const checkCommand = (parts: Part[], monorepo: boolean) =>
-  !monorepo && parts.every((p) => loadPreset(p.preset).language === 'php') ? 'sh scripts/check.sh' : 'pnpm check'
+  !monorepo && parts.every((p) => loadPreset(p.preset).language !== 'typescript') ? 'sh scripts/check.sh' : 'pnpm check'
 
 export function vendoredSkills(parts: Part[], monorepo: boolean, libs?: string[]): string[] {
   const groups = JSON.parse(readFileSync(join(ROOT, 'ai/skills.json'), 'utf8')) as Record<string, string[]>
@@ -167,7 +168,7 @@ export function writeAi(root: string, parts: Part[], options: AiOptions): Log {
   const log: Log = { written: [], skipped: [] }
   const presets = parts.map((part) => ({ part, preset: loadPreset(part.preset) }))
   const check = checkCommand(parts, options.monorepo)
-  const values = { name: options.name, check, ...templateValues(parts, options) }
+  const values = { name: options.name, check, ...identifiers(options.name), ...templateValues(parts, options) }
   const skills = vendoredSkills(parts, options.monorepo, options.libs)
   mkdirSync(root, { recursive: true })
 
@@ -183,6 +184,8 @@ export function writeAi(root: string, parts: Part[], options: AiOptions): Log {
   for (const { part } of presets) {
     for (const layer of presetLayers(part.preset).flatMap((dir) => [dir, ...(options.auth ? [join(dir, 'auth')] : [])])) {
       copyTree(join(layer, 'guides'), root, `guides/${GUIDE_FOLDER[part.kind]}`, values, log)
+      // a stack with its own CI replaces the generic workflow written below
+      copyTree(join(layer, 'github'), root, '.github', values, log)
       for (const folder of ['agents', 'commands', 'skills']) {
         copyTree(join(layer, folder), root, `.claude/${folder}`, values, log)
       }

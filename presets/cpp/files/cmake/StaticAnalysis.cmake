@@ -1,0 +1,5 @@
+function({{ns}}_analyse target)
+    if({{NS}}_CLANG_TIDY)
+        set_property(TARGET ${target} PROPERTY CXX_CLANG_TIDY clang-tidy)
+    endif()
+endfunction()

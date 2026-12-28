@@ -38,7 +38,7 @@ export function put(root: string, path: string, content: string | Buffer, log: L
 }
 
 /** Templates store dot files with a leading underscore so that tools do not act on them inside stackkit. */
-const DOT_FILES = /(^|\/)_(env\.example|gitignore|oxlintrc\.json|prettierignore|prettierrc|swcrc)$/
+const DOT_FILES = /(^|\/)_(env\.example|gitignore|clang-format|clang-tidy|oxlintrc\.json|prettierignore|prettierrc|swcrc)$/
 export const realName = (path: string) => path.replace(DOT_FILES, '$1.$2')
 
 export function copyTree(
@@ -51,7 +51,8 @@ export function copyTree(
 ) {
   for (const file of walk(from)) {
     const bytes = readFileSync(join(from, file))
-    const target = [into === '.' ? '' : into, realName(file)].filter(Boolean).join('/')
+    // a folder may be named after the project: include/{{ns}}/
+    const target = [into === '.' ? '' : into, fill(realName(file), values)].filter(Boolean).join('/')
     put(root, target, bytes.includes(0) ? bytes : fill(bytes.toString(), values), log, overwrite)
   }
 }

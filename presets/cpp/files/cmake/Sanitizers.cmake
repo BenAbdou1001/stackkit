@@ -1,0 +1,8 @@
+if({{NS}}_SANITIZE)
+    if(MSVC)
+        target_compile_options({{ns}}_options INTERFACE /fsanitize=address)
+    else()
+        target_compile_options({{ns}}_options INTERFACE -fsanitize=address,undefined -fno-sanitize-recover=all)
+        target_link_options({{ns}}_options INTERFACE -fsanitize=address,undefined)
+    endif()
+endif()

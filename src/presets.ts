@@ -17,8 +17,8 @@ export type Preset = {
   postInstall?: string[][]
   /** Extra package.json keys; `{{name}}` is filled. */
   manifest?: Record<string, unknown>
-  language: 'typescript' | 'php'
-  /** argv of the official generator, run in the parent of the app folder; `{name}` is the app folder name. */
+  language: 'typescript' | 'php' | 'cpp'
+  /** argv of the official generator, run in the parent of the app folder; `{name}` is the app folder name. Empty when there is none. */
   generator: string[]
   /** Paths the generator leaves behind that the preset replaces or forbids. */
   remove: string[]

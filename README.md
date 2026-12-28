@@ -25,6 +25,7 @@ Works with Claude Code, OpenCode, Cursor and Codex.
 ## Quick start
 
 Needs Node 24, git and pnpm. Laravel also needs Docker (or PHP 8.4 with Composer).
+C++ needs a C++20 compiler, CMake 3.28+ and vcpkg with `VCPKG_ROOT` set; without them, add `--no-install`.
 
 ```bash
 git clone https://github.com/BenAbdou1001/stackkit.git
@@ -48,6 +49,7 @@ Before anything is created, a summary lets you change any answer.
 | Backend | NestJS, Laravel | `--backend nestjs\|laravel\|none` |
 | Web | TanStack Start, React + Vite | `--web start\|vite\|none` |
 | Mobile | Expo | `--mobile expo\|none` |
+| C++ | CMake, vcpkg, Catch2 | `--setup-cpp` |
 
 Clients default to the chosen backend's development address.
 
@@ -57,6 +59,7 @@ Clients default to the chosen backend's development address.
 | --- | --- |
 | `--setup-project` | any mix of backend, web and mobile, as a monorepo or separate repos |
 | `--setup-backend`, `--setup-frontend`, `--setup-mobile` | one app |
+| `--setup-cpp` | one C++ repository: thin programs in `apps/`, logic in `libs/`, one-way dependencies checked at configure time, sanitizers, CI on macOS, Linux and Windows |
 | `--setup-ai` | adds the AI environment to the current folder, keeping existing files |
 | `--add backend\|web\|mobile` | run at a monorepo root: one more app in `apps/`, linked to `contracts`, rules updated |
 | `-h`, `--help` | every option |

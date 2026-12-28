@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { planParts } from './answers.ts'
+import { identifiers, planParts } from './answers.ts'
 import type { Answers, Part } from './answers.ts'
 import { checkCommand, writeAi } from './ai.ts'
 import { copyTree, fill, put } from './files.ts'
@@ -34,6 +34,11 @@ const works = (command: string, args: string[]) => spawnSync(command, args, { st
 export function preflight(cwd: string, answers: Answers): string[] {
   const parts = planParts(answers)
   const problems = toolProblems(parts, answers.monorepo)
+  // without the C++ tools the files can still be written, only not built
+  if (answers.install !== false && parts.some((p) => loadPreset(p.preset).language === 'cpp')) {
+    if (!works('cmake', ['--version'])) problems.push('CMake is not installed: install it, or use --no-install.')
+    if (!process.env.VCPKG_ROOT) problems.push('VCPKG_ROOT is not set: install vcpkg, or use --no-install.')
+  }
   for (const repo of new Set(parts.map((p) => p.repo))) {
     const path = join(cwd, repo)
     if (existsSync(path) && readdirSync(path).length) problems.push(`${path} exists and is not empty.`)
@@ -91,19 +96,23 @@ export async function createPart(
   const parent = join(dir, '..')
   mkdirSync(parent, { recursive: true })
   const folder = part.dir === '.' ? part.repo : part.kind
-  await run(
-    `Generate ${part.kind} with the official ${part.preset} generator`,
-    preset.generator.map((a) =>
-      a.replace('{name}', folder).replace('{cwd}', parent).replace('{user}', `${process.getuid?.()}:${process.getgid?.()}`),
-    ),
-    parent,
-  )
+  // C++ has no official generator: the preset's files are the whole project
+  if (preset.generator.length) {
+    await run(
+      `Generate ${part.kind} with the official ${part.preset} generator`,
+      preset.generator.map((a) =>
+        a.replace('{name}', folder).replace('{cwd}', parent).replace('{user}', `${process.getuid?.()}:${process.getgid?.()}`),
+      ),
+      parent,
+    )
+  }
 
   for (const path of preset.remove) rmSync(join(dir, path), { recursive: true, force: true })
   const log: Log = { written: [], skipped: [] }
   const shared = answers.monorepo && preset.language === 'typescript'
   const values = {
     name: answers.name,
+    ...identifiers(answers.name),
     contracts: shared ? `@${answers.name}/contracts` : (preset.contract?.import ?? ''),
     ...templateValues(allParts, answers),
   }

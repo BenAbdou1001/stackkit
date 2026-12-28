@@ -33,8 +33,8 @@ export type Draft = Partial<Answers> & {
 export type Context = { cwd: string; only?: Kind; add?: boolean }
 
 export const KINDS = ['api', 'web', 'mobile'] as const
-export const KIND_LABELS: Record<Kind, string> = { api: 'Backend', web: 'Web front end', mobile: 'Mobile app' }
-export const STACK_DEFAULTS: Record<Kind, PresetId> = { api: 'api-nestjs', web: 'web-tanstack-start', mobile: 'mobile-expo' }
+export const KIND_LABELS: Record<Kind, string> = { api: 'Backend', web: 'Web front end', mobile: 'Mobile app', native: 'C++' }
+export const STACK_DEFAULTS: Record<Kind, PresetId> = { api: 'api-nestjs', web: 'web-tanstack-start', mobile: 'mobile-expo', native: 'cpp' }
 export const TOOL_LABELS: Record<Tool, string> = {
   claude: 'Claude Code',
   opencode: 'OpenCode',
@@ -50,7 +50,9 @@ export const stacksOf = (kind: Kind): Choice<PresetId>[] =>
 const kindsOf = (d: Draft, ctx: Context): Kind[] => (ctx.only ? [ctx.only] : (d.kinds ?? []))
 const has = (kind: Kind) => (d: Draft, ctx: Context) => kindsOf(d, ctx).includes(kind)
 const presetIds = (d: Draft, ctx: Context) =>
-  KINDS.filter((k) => kindsOf(d, ctx).includes(k)).map((k) => d[k] ?? STACK_DEFAULTS[k])
+  ctx.only === 'native'
+    ? [STACK_DEFAULTS.native]
+    : KINDS.filter((k) => kindsOf(d, ctx).includes(k)).map((k) => d[k] ?? STACK_DEFAULTS[k])
 const chosen = (d: Draft, ctx: Context): Preset[] => presetIds(d, ctx).map(loadPreset)
 
 /** The libraries that can still be left out: authentication keeps the ones its screens use. */
@@ -164,6 +166,7 @@ export const STEPS: AnyStep[] = [
   step({
     key: 'auth',
     title: 'Authentication',
+    when: (_, ctx) => ctx.only !== 'native',
     fallback: () => false,
     ask: (p, _, initial) => p.confirm({ message: 'Include authentication (email and Google)?', initial }),
     show: yesNo,
@@ -214,7 +217,13 @@ export const STEPS: AnyStep[] = [
     title: '',
     fallback: () => false,
     ask: (p, _, __, ctx) =>
-      p.confirm({ message: `Change ports, database name or ${ctx.add ? 'install' : 'git'} steps?`, initial: false }),
+      p.confirm({
+        message:
+          ctx.only === 'native'
+            ? 'Change git or install steps?'
+            : `Change ports, database name or ${ctx.add ? 'install' : 'git'} steps?`,
+        initial: false,
+      }),
     show: yesNo,
   }),
   step({

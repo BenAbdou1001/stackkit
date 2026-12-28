@@ -1,0 +1,102 @@
+{
+  "summary": "C++20: libraries in libs/, thin programs in apps/, CMake presets, vcpkg, Catch2, sanitizers",
+  "language": "cpp",
+  "generator": [],
+  "remove": [],
+  "dependencies": {},
+  "devDependencies": {},
+  "scripts": {},
+  "postInstall": [
+    [
+      "sh",
+      "-c",
+      "\"$VCPKG_ROOT/vcpkg\" x-update-baseline --add-initial-baseline"
+    ]
+  ],
+  "skills": [
+    "cpp-coding-standards",
+    "cpp-pro"
+  ],
+  "guideRules": [
+    [
+      "(^|/)(CMakeLists\\.txt|CMakePresets\\.json|vcpkg\\.json)$|^cmake/",
+      [
+        "modules-and-cmake.md"
+      ]
+    ],
+    [
+      "^(tests/|libs/[^/]+/tests/)",
+      [
+        "testing.md"
+      ]
+    ],
+    [
+      "^libs/platform/",
+      [
+        "architecture.md",
+        "safety.md",
+        "code-style.md"
+      ]
+    ],
+    [
+      "^libs/",
+      [
+        "architecture.md",
+        "interfaces-and-persistence.md",
+        "types-and-ownership.md",
+        "errors.md",
+        "code-style.md"
+      ]
+    ],
+    [
+      "^apps/",
+      [
+        "architecture.md",
+        "errors.md",
+        "code-style.md"
+      ]
+    ]
+  ],
+  "protected": [
+    [
+      "^\\.clang-(format|tidy)$",
+      "Format and analysis config are guardrails. Never relax a check to get green; tell the user."
+    ],
+    [
+      "^cmake/(CompilerWarnings|Sanitizers|StaticAnalysis)\\.cmake$",
+      "Warnings, sanitizers and analysis are guardrails. Tell the user instead of editing them."
+    ]
+  ],
+  "onEdit": [
+    {
+      "match": "\\.(cpp|hpp)$",
+      "argv": [
+        "clang-format",
+        "-i",
+        "{file}"
+      ]
+    }
+  ],
+  "rules": [
+    "Create libraries and programs with `node scripts/new-module.mjs`. [modules](guides/cpp/modules-and-cmake.md)",
+    "Logic lives in `libs/`; a program in `apps/` is a thin shell that wires it. [architecture](guides/cpp/architecture.md)",
+    "Dependencies point one way. `cmake/ModuleDependencies.cmake` lists what is allowed; a new arrow needs the owner.",
+    "The domain library depends on the standard library only, and reaches storage or the network through interfaces it owns. [interfaces](guides/cpp/interfaces-and-persistence.md)",
+    "No raw owning pointers, no `new`/`delete`, no detached threads. [ownership](guides/cpp/types-and-ownership.md) \u00b7 [concurrency](guides/cpp/concurrency.md)",
+    "Anything that reads a file or a message has a size limit and a fuzz target. [safety](guides/cpp/safety.md)"
+  ],
+  "commands": [
+    [
+      "node scripts/new-module.mjs <lib|app> <name> [libraries it uses]",
+      "create a library or a program and register it"
+    ],
+    [
+      "cmake --preset <os>-debug && cmake --build --preset <os>-debug && ctest --preset <os>-debug",
+      "build and test (os: mac, linux, win)"
+    ],
+    [
+      "cmake --preset <os>-sanitize",
+      "the same with address and undefined-behaviour sanitizers"
+    ]
+  ]
+}

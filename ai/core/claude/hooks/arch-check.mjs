@@ -29,6 +29,8 @@ if (app && existsSync(join(projectDir, rel))) {
       args.map((a) => (a === '{file}' ? file : a)),
       appDir,
     )
+    // a formatter that is not on this machine is not a failure of the edit
+    if (r.error?.code === 'ENOENT') continue
     if (r.status !== 0) failures.push(`${bin} on ${rel}:\n${r.stdout || r.stderr}`)
   }
   const checker = join(appDir, 'scripts/check-architecture.mjs')

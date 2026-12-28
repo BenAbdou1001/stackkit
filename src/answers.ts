@@ -4,10 +4,11 @@ export const PRESETS = {
   'web-tanstack-start': { kind: 'web', label: 'TanStack Start' },
   'web-vite-react': { kind: 'web', label: 'React + Vite' },
   'mobile-expo': { kind: 'mobile', label: 'Expo' },
+  cpp: { kind: 'native', label: 'C++' },
 } as const
 
 export type PresetId = keyof typeof PRESETS
-export type Kind = 'api' | 'web' | 'mobile'
+export type Kind = 'api' | 'web' | 'mobile' | 'native'
 export const TOOLS = ['claude', 'opencode', 'cursor', 'codex'] as const
 export type Tool = (typeof TOOLS)[number]
 
@@ -35,9 +36,14 @@ export type Settings = {
 export type Part = { preset: PresetId; kind: Kind; repo: string; dir: string }
 
 export const NAME_PATTERN = /^[a-z][a-z0-9-]{1,48}[a-z0-9]$/
+/** C++ namespaces and CMake targets cannot hold the hyphens of a project name. */
+export const identifiers = (name: string) => {
+  const ns = name.replaceAll('-', '_')
+  return { ns, NS: ns.toUpperCase() }
+}
 export const validName = (name: string) => NAME_PATTERN.test(name)
 
-const SUFFIX: Record<Kind, string> = { api: 'backend', web: 'web', mobile: 'mobile' }
+const SUFFIX: Record<Kind, string> = { api: 'backend', web: 'web', mobile: 'mobile', native: 'cpp' }
 
 export function planParts({ name, monorepo, presets }: Answers): Part[] {
   return presets.map((preset) => {
