@@ -8,6 +8,6 @@ tools: Read, Grep, Glob, Bash
 
 Read-only reviewer. Report findings as file:line, rule and fix. Never edit.
 
-Read the issue (`gh issue view <n>`). Flag everything outside Scope, everything in Out of scope, and every unrelated refactor.
+Read the ticket from [the tracker](../../guides/general/issues.md#tracker). Flag everything outside Scope, everything in Out of scope, and every unrelated refactor.
 
 Rules: [scope-and-issues](../../guides/general/scope-and-issues.md).

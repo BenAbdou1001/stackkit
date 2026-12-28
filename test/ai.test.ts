@@ -155,3 +155,20 @@ test('every guide a preset names exists, and the guides link to nothing missing'
     }
   }
 })
+
+test('every tool has the issue commands, and they know four trackers', () => {
+  const dir = folder()
+  generate(dir)
+  for (const name of ['implement-issue', 'review-pr']) {
+    for (const tool of ['.claude', '.opencode', '.cursor']) {
+      const command = readFileSync(join(dir, tool, 'commands', `${name}.md`), 'utf8')
+      assert.match(command, new RegExp(`\`${name}\` skill.*\\$ARGUMENTS`), `${tool} ${name}`)
+    }
+    const skill = readFileSync(join(dir, '.claude/skills', name, 'SKILL.md'), 'utf8')
+    assert.match(skill, /GitHub, Linear, Jira or ClickUp/, name)
+    assert.match(skill, /guides\/general\/issues\.md#tracker/, name)
+  }
+  const tracker = readFileSync(join(dir, 'guides/general/issues.md'), 'utf8').split('## Tracker')[1]!
+  for (const host of ['github.com', 'linear.app', 'atlassian.net', 'app.clickup.com']) assert.ok(tracker.includes(host), host)
+  assert.equal(node(dir, 'scripts/check-ai-environment.mjs').status, 0)
+})

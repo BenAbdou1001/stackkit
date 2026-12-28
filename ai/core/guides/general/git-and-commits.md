@@ -24,7 +24,7 @@ No `Co-Authored-By` or "generated with" lines (**checked**).
 
 ## Pull requests
 
-- To `develop`, with `Refs #<n>` and the template filled in: what changed, how to verify.
+- To `develop`, with `Refs #12` (GitHub) or `Refs ENG-12` (other trackers) and the template filled in: what changed, how to verify.
 - The author squash-merges after approval. An AI session never merges.
 
 ## For AI sessions
